@@ -122,6 +122,16 @@ namespace MiG29Instruments
 
         void Start() => dev = System.IO.File.Exists(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "mig29_dump.flag"));
 
+        static Aircraft[] RegisteredAircraft()
+        {
+            if (!MissionManager.IsRunning)
+                return UnityEngine.Object.FindObjectsOfType<Aircraft>();
+            // Match FindObjectsOfType's active/hidden filtering and instance-ID ordering.
+            return UnitRegistry.allAircraft
+                .Where(a => a != null && a.gameObject.activeInHierarchy && (a.hideFlags & HideFlags.DontSave) == 0)
+                .OrderBy(a => a.GetInstanceID()).ToArray();
+        }
+
         void Update()
         {
             CockpitSetups.Update();
@@ -160,7 +170,7 @@ namespace MiG29Instruments
                 try
                 {
                     bool any = false;
-                    foreach (var a in UnityEngine.Object.FindObjectsOfType<Aircraft>())
+                    foreach (var a in RegisteredAircraft())
                         if (((Unit)a).definition != null && ((Unit)a).definition.jsonKey == MiG29Key)
                         {
                             any = true;
