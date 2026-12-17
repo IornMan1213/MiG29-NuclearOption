@@ -19,7 +19,7 @@
       "plugin": "com.nikkorap.blueprinter",
       "name": "Blueprinter",
       "repository": "nikkorap/NOBlueprinter-Releases",
-      "minimumVersion": "2.1.1"
+      "minimumVersion": "2.2.0"
     },
     {
       "plugin": "iornman.mig29.instruments",

@@ -201,7 +201,7 @@ namespace MiG29Instruments
 
             // notch: the jet's speed toward or away from the missile is what a Doppler seeker sees; side-on it vanishes into the chaff
             var rb = target.rb;
-            Vector3 v = rb != null ? rb.velocity : target.transform.forward * target.speed;
+            Vector3 v = rb != null ? rb.linearVelocity : target.transform.forward * target.speed;
             float side = v.sqrMagnitude > 25f ? 1f - Mathf.Abs(Vector3.Dot(los, v.normalized)) : 1f;
             float notch = side * side;   // a Doppler seeker only loses you near a true beam: 1 at 90 deg, 0.55 at 75, 0.25 at 60, 0.09 at 45
 

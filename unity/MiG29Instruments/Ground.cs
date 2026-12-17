@@ -30,7 +30,7 @@ namespace MiG29Instruments
                 foreach (var t in root.GetComponentsInChildren<Transform>(true))
                     if (t.name.StartsWith(prefix)) found.Add(t);
             if (found.Count == 0)   // a part the list does not carry: the old scene-wide search, once
-                foreach (var part in Object.FindObjectsOfType<UnitPart>())
+                foreach (var part in Object.FindObjectsByType<UnitPart>(FindObjectsSortMode.None))
                 {
                     if (part.parentUnit != ac) continue;
                     foreach (var t in part.GetComponentsInChildren<Transform>(true))
@@ -159,7 +159,7 @@ namespace MiG29Instruments
         {
             deployed = false; releaseT = 0f;
             var rb = attachPart != null ? attachPart.GetComponentInParent<Rigidbody>() : null;
-            releaseVel = rb != null ? rb.velocity * 0.6f : Vector3.zero;
+            releaseVel = rb != null ? rb.linearVelocity * 0.6f : Vector3.zero;
         }
 
         // trails behind the housing against the jet's motion, swaying a little, while it streams out and fills
@@ -169,7 +169,7 @@ namespace MiG29Instruments
             if (attachPart == null) { Destroy(chute); deployed = false; return; }
             var a = attachPart.TransformPoint(attachLocal);
             var rb = attachPart.GetComponentInParent<Rigidbody>();
-            var v = rb != null ? rb.velocity : ac.transform.forward * ac.speed;
+            var v = rb != null ? rb.linearVelocity : ac.transform.forward * ac.speed;
             var back = v.sqrMagnitude > 4f ? -v.normalized : -ac.transform.forward;
             float sway = Mathf.Sin(Time.time * 7.5f + GetInstanceID());
             var dir = Quaternion.AngleAxis(2.5f * sway, Vector3.up) * Quaternion.AngleAxis(-2f + 1.5f * Mathf.Sin(Time.time * 5.3f), Vector3.Cross(back, Vector3.up)) * back;
@@ -186,7 +186,7 @@ namespace MiG29Instruments
             if (!deployed || chute == null || attachPart == null || ac == null || ac.remoteSim) return;
             var rb = attachPart.GetComponentInParent<Rigidbody>();
             if (rb == null) return;
-            var v = rb.velocity;
+            var v = rb.linearVelocity;
             if (v.sqrMagnitude < 1f) return;
             float q = 0.5f * ac.GetAirDensity() * v.sqrMagnitude;
             rb.AddForceAtPosition(-v.normalized * q * CdS * fill * fill, attachPart.TransformPoint(attachLocal));

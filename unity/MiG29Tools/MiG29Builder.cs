@@ -21,12 +21,12 @@ namespace MiG29Tools
 
         public const string JsonKey = "mig29_Fulcrum";
         public const string DisplayName = "MiG-29 Fulcrum";
-        public const string Version = "0.9.5";
+        public const string Version = "0.9.6";
 
         // MiG model frame -> aircraft root. Puts MiG main wheels on the KR-67 main gear and MiG wheels on KR-67 ground line.
         static readonly Vector3 ModelOffset = new Vector3(0f, -0.44f, -2.655f);
         // KR-67 cockpit interior / pilot shifted to sit under the MiG canopy.
-        const int JointIterations = 30;   // PartJoint.solverIterations on every part (stock 6), see the mass-scaling step
+        const int JointIterations = 19;   // PartJoint.solverIterations on every part (stock 6), see the mass-scaling step. Game 0.35 makes a spring hinge (its wing flex) of 20 and up; the plugin sets the 30 the jet was tuned with (ColdFront.cs)
         const float ThrustLineY = 0.0f;   // prefab frame: a first thrust height; the MiG part balance moves it to the centre of gravity
         static readonly Vector3 CockpitShift = new Vector3(0f, -0.44f, -2.23f);
 
@@ -143,8 +143,8 @@ namespace MiG29Tools
                 (t, r) => AddDamageRenderer(t, r));
             var wingtipSet = MiG29Weapons.SetupWingtips(go, ModelOffset, weapons, outerPylonSet);
             MiG29Countermeasures.Setup(go, ModelOffset);
+            var oldGun = MiG29Weapons.SetupGun(go, ModelOffset, weapons);   // moves the gun, so before Reassign: it stayed on the radome, the part nearest the KR-67's gun
             MiG29Parts.Reassign(root);
-            var oldGun = MiG29Weapons.SetupGun(go, ModelOffset, weapons);
             var displays = MiG29Polish.BuildDisplays(go);
             MiG29Cleanup.RemoveDeadShells(go, new HashSet<string>(src.GetComponentsInChildren<Transform>(true).Select(t => t.name)), MiG29Cleanup.GameStrings());   // the KR-67's dead leftovers, before the LOD levels are rebuilt
             MiG29Lod.Apply(go);   // last: every renderer exists now
@@ -1316,12 +1316,7 @@ namespace MiG29Tools
                     if (i < weapons.arraySize)
                         DeleteAt(weapons, i);
             }
-            var loadouts = pso.FindProperty("loadouts");
-            for (int i = 0; i < loadouts.arraySize; i++)
-                Drop(loadouts.GetArrayElementAtIndex(i).FindPropertyRelative("weapons"));
-            var std = pso.FindProperty("StandardLoadouts");
-            for (int i = 0; i < std.arraySize; i++)
-                Drop(std.GetArrayElementAtIndex(i).FindPropertyRelative("loadout.weapons"));
+            foreach (var l in MiG29Weapons.Loadouts(pso)) Drop(l);
         }
 
         // Liveries are Addressables and must live inside the mod: one MiG livery per faction the KR-67 had.

@@ -208,7 +208,7 @@ namespace MiG29Instruments
                 var ac = __instance.GetComponentInParent<Aircraft>();
                 var driver = ac != null ? ac.GetComponent<StoresDriver>() : null;
                 if (driver == null)
-                    foreach (var d in Object.FindObjectsOfType<StoresDriver>()) if (d.Owns(__instance)) { driver = d; break; }
+                    foreach (var d in Object.FindObjectsByType<StoresDriver>(FindObjectsSortMode.None)) if (d.Owns(__instance)) { driver = d; break; }
                 driver?.BeforeRelease(__instance);
             }
             catch (System.Exception ex) { MiG29InstrumentsPlugin.Log.LogWarning($"drop tank release: {ex.Message}"); }

@@ -31,7 +31,7 @@ namespace MiG29Tools
 
         public static void Apply(GameObject go)
         {
-            var lg = go.GetComponent<LODGroup>();
+            var lg = go.GetComponentInChildren<LODGroup>(true);   // on the jet itself to game 0.34, on its cockpit part since 0.35
             var old = lg.GetLODs();
             if (old.Length != 3) { Debug.LogError($"[MiG29] LOD: expected the KR-67's 3 levels, found {old.Length}"); return; }
             var inGroup = new HashSet<Renderer>(old.SelectMany(l => l.renderers).Where(r => r != null));

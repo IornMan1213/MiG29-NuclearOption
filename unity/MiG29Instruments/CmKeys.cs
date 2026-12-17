@@ -20,7 +20,7 @@ namespace MiG29Instruments
 
         internal static Aircraft Driving;    // the player's MiG while one of the keys holds the trigger
         internal static bool Releasing;      // our own "off" call goes through
-        byte selected;                       // the station the player had chosen
+        byte? selected;                      // the station the player had chosen (none on a jet without countermeasures: 0.35)
 
         static int Station(CountermeasureManager cm, string name)
         {
@@ -60,7 +60,7 @@ namespace MiG29Instruments
             Driving = null;
             if (ac == null) return;
             Releasing = true;
-            try { ac.Countermeasures(false, selected); }   // trigger off, the player's own station selected again
+            try { ac.Countermeasures(false, selected ?? 0); }   // trigger off, the player's own station selected again
             finally { Releasing = false; }
         }
     }

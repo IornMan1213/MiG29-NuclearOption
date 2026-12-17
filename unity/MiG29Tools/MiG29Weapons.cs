@@ -62,7 +62,7 @@ namespace MiG29Tools
                 so.FindProperty("torque").floatValue = 4f;
                 Motor(so, 0, thrust: 26000f, burn: 3.5f, fuel: 38f, tvc: 15f);
             });
-            TuneSeeker(r73, "IRSeeker", so => so.FindProperty("flareRejection").floatValue = 2.2f);
+            TuneSeeker(r73, "IRSeeker", so => FlareRejection(so, 2.2f));
             var r73Prefab = SavePrefab(r73, $"{Dir}/mig29_R73.prefab");
 
             var r73Def = CloneDef("AAM1", "mig29_R73_def", d =>
@@ -133,7 +133,7 @@ namespace MiG29Tools
                 Motor(so, 0, thrust: 52000f, burn: 2.5f, fuel: 55f, tvc: 0f);
                 Motor(so, 1, thrust: 16000f, burn: 6.0f, fuel: 40f, tvc: 0f);
             });
-            TuneSeeker(r27t, "IRSeeker", so => so.FindProperty("flareRejection").floatValue = 1.6f);
+            TuneSeeker(r27t, "IRSeeker", so => FlareRejection(so, 1.6f));
             var r27tPrefab = SavePrefab(r27t, $"{Dir}/mig29_R27T.prefab");
             var r27tDef = CloneDef("AAM2", "mig29_R27T_def", d =>
             {
@@ -162,7 +162,7 @@ namespace MiG29Tools
                 so.FindProperty("torque").floatValue = 2.5f;
                 Motor(so, 0, thrust: 9500f, burn: 3.0f, fuel: 12f, tvc: 0f);
             });
-            TuneSeeker(r60, "IRSeeker", so => so.FindProperty("flareRejection").floatValue = 1.4f);
+            TuneSeeker(r60, "IRSeeker", so => FlareRejection(so, 1.4f));
             var r60Prefab = SavePrefab(r60, $"{Dir}/mig29_R60M.prefab");
             var r60Def = CloneDef("AAM1", "mig29_R60M_def", d =>
             {
@@ -360,7 +360,9 @@ namespace MiG29Tools
             float pylonDepth, float fullMass, float pylonMass, float drag, float rcs, string desc, float tailClearance = 0f)
         {
             var go = MakeMissile("bomb_250_1", "mig29_" + id, tank, mat, length, radius, seekerFrom: null, seekerType: null);
-            UnityEngine.Object Fx(string n) => AssetDatabase.LoadAssetAtPath<GameObject>(GO + n + "_PLACEHOLDER.prefab");
+            // the first that the project's game has: 0.35 renamed these effects
+            UnityEngine.Object Fx(params string[] names) => names.Select(n => AssetDatabase.LoadAssetAtPath<GameObject>(GO + n + "_PLACEHOLDER.prefab")).FirstOrDefault(g => g != null)
+                ?? throw new Exception($"[MiG29] effect {string.Join(" / ", names)} not found");
             Tune(go, so =>
             {
                 so.FindProperty("mass").floatValue = fullMass;
@@ -370,11 +372,11 @@ namespace MiG29Tools
                 so.FindProperty("pierceDamage").floatValue = 20f;
                 so.FindProperty("impactFuse").boolValue = true;
                 var wh = so.FindProperty("warhead");
-                wh.FindPropertyRelative("airEffect").objectReferenceValue = Fx("cannonHit_50mm_dusty");
-                wh.FindPropertyRelative("armorEffect").objectReferenceValue = Fx("cannonHit_50mm_dusty");
-                wh.FindPropertyRelative("terrainEffect").objectReferenceValue = Fx("cannonHit_50mm_dusty");
-                wh.FindPropertyRelative("waterSurfaceEffect").objectReferenceValue = Fx("ShellSplash_10kg");
-                wh.FindPropertyRelative("underwaterEffect").objectReferenceValue = Fx("ShellSplash_10kg");
+                wh.FindPropertyRelative("airEffect").objectReferenceValue = Fx("cannonHit_50mm_dirt", "cannonHit_50mm_dusty");
+                wh.FindPropertyRelative("armorEffect").objectReferenceValue = Fx("cannonHit_50mm_dirt", "cannonHit_50mm_dusty");
+                wh.FindPropertyRelative("terrainEffect").objectReferenceValue = Fx("cannonHit_50mm_dirt", "cannonHit_50mm_dusty");
+                wh.FindPropertyRelative("waterSurfaceEffect").objectReferenceValue = Fx("cannonHit_50mm_water", "ShellSplash_10kg");
+                wh.FindPropertyRelative("underwaterEffect").objectReferenceValue = Fx("cannonHit_50mm_water", "ShellSplash_10kg");
                 wh.FindPropertyRelative("fizzleEffect").objectReferenceValue = null;
             });
             TuneSeeker(go, "OpticalSeekerBomb", so =>
@@ -523,18 +525,35 @@ namespace MiG29Tools
             return old;
         }
 
+        // Game 0.35 rebuilt the loadouts: one default (DefaultPlayerLoadout) for the old list's entry 1, and slots that hold a mount and
+        // its cargo (_mounts[].WeaponMount) for the plain mounts (weapons[]). The builder writes whichever the project's game has.
+        static SerializedProperty Weapons(SerializedProperty loadout) => loadout.FindPropertyRelative("_mounts") ?? loadout.FindPropertyRelative("weapons");
+        static SerializedProperty Slot(SerializedProperty weapons, int i)
+        {
+            var e = weapons.GetArrayElementAtIndex(i);
+            return e.propertyType == SerializedPropertyType.ObjectReference ? e : e.FindPropertyRelative("WeaponMount");
+        }
+        // every loadout's list of slots: the default(s), then the standard ones
+        public static List<SerializedProperty> Loadouts(SerializedObject pso)
+        {
+            var all = new List<SerializedProperty>();
+            var old = pso.FindProperty("loadouts");
+            if (old == null) all.Add(Weapons(pso.FindProperty("DefaultPlayerLoadout")));
+            else for (int i = 0; i < old.arraySize; i++) all.Add(Weapons(old.GetArrayElementAtIndex(i)));
+            var std = pso.FindProperty("StandardLoadouts");
+            for (int i = 0; i < std.arraySize; i++) all.Add(Weapons(std.GetArrayElementAtIndex(i).FindPropertyRelative("loadout")));
+            return all;
+        }
+
         public static int ReplaceInLoadouts(SerializedObject pso, UnityEngine.Object from, UnityEngine.Object to)
         {
             int n = 0;
             void Rep(SerializedProperty weapons)
             {
                 for (int i = 0; i < weapons.arraySize; i++)
-                    if (weapons.GetArrayElementAtIndex(i).objectReferenceValue == from) { weapons.GetArrayElementAtIndex(i).objectReferenceValue = to; n++; }
+                    if (Slot(weapons, i).objectReferenceValue == from) { Slot(weapons, i).objectReferenceValue = to; n++; }
             }
-            var loadouts = pso.FindProperty("loadouts");
-            for (int i = 0; i < loadouts.arraySize; i++) Rep(loadouts.GetArrayElementAtIndex(i).FindPropertyRelative("weapons"));
-            var std = pso.FindProperty("StandardLoadouts");
-            for (int i = 0; i < std.arraySize; i++) Rep(std.GetArrayElementAtIndex(i).FindPropertyRelative("loadout.weapons"));
+            foreach (var l in Loadouts(pso)) Rep(l);
             return n;
         }
 
@@ -646,6 +665,17 @@ namespace MiG29Tools
             var so = new SerializedObject(go.GetComponent(T("Missile")));
             edit(so);
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // game 0.35 splits it: what the seeker starts with, and a bonus that builds up in flight (the stock missile's: as much again, 5 to 10 s)
+        static void FlareRejection(SerializedObject so, float value)
+        {
+            var old = so.FindProperty("flareRejection");
+            if (old != null) { old.floatValue = value; return; }
+            so.FindProperty("flareRejectionBase").floatValue = value;
+            so.FindProperty("flareRejectionExtra").floatValue = value;
+            so.FindProperty("extraRejectionStartTime").floatValue = 5f;
+            so.FindProperty("extraRejectionEndTime").floatValue = 10f;
         }
 
         static void TuneSeeker(GameObject go, string type, Action<SerializedObject> edit)
@@ -995,11 +1025,8 @@ namespace MiG29Tools
         // the forward bay's KR-67 weapons are not centreline options: empty that slot in every stock loadout
         public static void ClearLoadoutSlot(SerializedObject pso, int index)
         {
-            void Clr(SerializedProperty weapons) { if (index < weapons.arraySize) weapons.GetArrayElementAtIndex(index).objectReferenceValue = null; }
-            var loadouts = pso.FindProperty("loadouts");
-            for (int i = 0; i < loadouts.arraySize; i++) Clr(loadouts.GetArrayElementAtIndex(i).FindPropertyRelative("weapons"));
-            var std = pso.FindProperty("StandardLoadouts");
-            for (int i = 0; i < std.arraySize; i++) Clr(std.GetArrayElementAtIndex(i).FindPropertyRelative("loadout.weapons"));
+            void Clr(SerializedProperty weapons) { if (index < weapons.arraySize) Slot(weapons, index).objectReferenceValue = null; }
+            foreach (var l in Loadouts(pso)) Clr(l);
         }
 
         // Default loadout (loadouts[1]: the loadout screen's starting point and the fallback) and the standard loadouts AI-flown
@@ -1019,9 +1046,9 @@ namespace MiG29Tools
             void Fill(SerializedProperty weapons, UnityEngine.Object[] src)
             {
                 weapons.arraySize = src.Length;
-                for (int i = 0; i < src.Length; i++) weapons.GetArrayElementAtIndex(i).objectReferenceValue = src[i];
+                for (int i = 0; i < src.Length; i++) Slot(weapons, i).objectReferenceValue = src[i];
             }
-            Fill(pso.FindProperty("loadouts").GetArrayElementAtIndex(1).FindPropertyRelative("weapons"), airSup);
+            Fill(pso.FindProperty("DefaultPlayerLoadout._mounts") ?? pso.FindProperty("loadouts").GetArrayElementAtIndex(1).FindPropertyRelative("weapons"), airSup);
             var std = pso.FindProperty("StandardLoadouts");
             std.arraySize = presets.Length;
             for (int i = 0; i < presets.Length; i++)
@@ -1030,7 +1057,7 @@ namespace MiG29Tools
                 e.FindPropertyRelative("disabled").boolValue = false;
                 e.FindPropertyRelative("Name").stringValue = presets[i].name;
                 e.FindPropertyRelative("FuelRatio").floatValue = presets[i].fuel;
-                Fill(e.FindPropertyRelative("loadout.weapons"), presets[i].weapons);
+                Fill(Weapons(e.FindPropertyRelative("loadout")), presets[i].weapons);
             }
             Debug.Log($"[MiG29] default loadout + {presets.Length} standard loadouts set");
         }
@@ -1042,12 +1069,9 @@ namespace MiG29Tools
             {
                 if (index > weapons.arraySize) return;
                 weapons.InsertArrayElementAtIndex(index);
-                weapons.GetArrayElementAtIndex(index).objectReferenceValue = null;
+                Slot(weapons, index).objectReferenceValue = null;
             }
-            var loadouts = pso.FindProperty("loadouts");
-            for (int i = 0; i < loadouts.arraySize; i++) Ins(loadouts.GetArrayElementAtIndex(i).FindPropertyRelative("weapons"));
-            var std = pso.FindProperty("StandardLoadouts");
-            for (int i = 0; i < std.arraySize; i++) Ins(std.GetArrayElementAtIndex(i).FindPropertyRelative("loadout.weapons"));
+            foreach (var l in Loadouts(pso)) Ins(l);
         }
     }
 }

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.9.6
+**Nuclear Option 0.35 (Cold Front).** Needs game version 0.35 and Blueprinter 2.2.0 or newer. Older versions of this mod do not work
+on 0.35, and this one does not work on 0.34.
+
+**Multiplayer:** everyone in a server needs the same version.
+
+- **Engines and sound.** The game rebuilt its jet sounds. The MiG's engines, afterburners and the air rushing past now use them,
+  and no longer throw errors on every frame.
+- **Loadouts.** The game has a new loadout format; the hangar presets and the default loadout are filled in again.
+- **Heat-seeking missiles.** The R-73, R-27T and R-60M keep their resistance to flares, and like the game's own missile they now get
+  harder to decoy from 5 seconds after launch. Their fuse is a little less exact at very high closing speeds, as the game's is.
+- **The 3D HUD.** "Hide flight HUD" also works on the game's new 3D HUD, and the KR-67's extra readouts on it are there.
+- **Damage and effects.** Bullet hits, the gun's hits on the ground and on concrete, a dropped tank's impact and the inner canopy
+  glass use the effects and materials that replaced the old ones.
+- **Terrain warning.** The spoken warning works. The cockpit has no lamp for it yet.
+- **The gun no longer goes with the nose cone.** It sat in the cockpit section but was attached to the nose cone, so losing only the
+  nose cone stopped it firing.
+
 ## 0.9.5 (Update 9.5)
 **A MiG-29 damage model.** The MiG now takes damage and breaks apart as a MiG-29, not as a reskinned KR-67.
 

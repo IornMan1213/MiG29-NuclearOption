@@ -47,7 +47,7 @@ namespace MiG29Instruments
         {
             var gears = new List<LandingGear>();
             foreach (var root in MiGParts.Roots(ac)) gears.AddRange(root.GetComponentsInChildren<LandingGear>(true));
-            if (gears.Count == 0) gears.AddRange(FindObjectsOfType<LandingGear>());   // a part the list does not carry: the scene-wide search
+            if (gears.Count == 0) gears.AddRange(FindObjectsByType<LandingGear>(FindObjectsSortMode.None));   // a part the list does not carry: the scene-wide search
             foreach (var g in gears)
             {
                 if ((Aircraft)fAircraft.GetValue(g) != ac) continue;

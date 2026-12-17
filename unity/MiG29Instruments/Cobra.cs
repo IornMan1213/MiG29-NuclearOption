@@ -94,7 +94,7 @@ namespace MiG29Instruments
         {
             var rb = ac.CockpitRB();
             var cock = ac.cockpit != null ? ((Component)ac.cockpit).transform : ac.transform;
-            var v = rb != null ? cock.InverseTransformDirection(rb.velocity) : Vector3.zero;
+            var v = rb != null ? cock.InverseTransformDirection(rb.linearVelocity) : Vector3.zero;
             aoaDeg = ac.speed > 15f ? Mathf.Atan2(-v.y, v.z) * Mathf.Rad2Deg : 0f;
             iasKmh = ac.speed * Mathf.Sqrt(Mathf.Max(ac.GetAirDensity(), 0f) / 1.225f) * 3.6f;
         }

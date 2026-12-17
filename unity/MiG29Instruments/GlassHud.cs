@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using NuclearOption.PhysicalHUD;
 using UnityEngine;
 
 namespace MiG29Instruments
@@ -10,6 +11,8 @@ namespace MiG29Instruments
     // ladder, compass, waterline and velocity vector. Untouched: the map, target markers (CombatHUD), the mouse-aim cursor, cockpit
     // screens (MFD apps) and anything other mods draw. Optionally the weapon, countermeasure and damage readouts stay.
     // Elements fade out through a CanvasGroup (alpha 0), so the game can keep toggling and updating them underneath.
+    // Since 0.35 the HUD is drawn in 3D by default (the flat one is still there, F8 switches): its readouts are plain renderers, held off
+    // with forceRenderingOff, which the game does not use on them. Its terrain warning, target picture and start-up screen always stay.
     public class GlassHudHider : MonoBehaviour
     {
         const string MiG29Key = "mig29_Fulcrum";
@@ -23,6 +26,7 @@ namespace MiG29Instruments
         float nextScan;
         bool wasActive;
         readonly List<GameObject> gone = new List<GameObject>();
+        readonly HashSet<Renderer> hidden3D = new HashSet<Renderer>();
 
         void LateUpdate()
         {
@@ -63,7 +67,7 @@ namespace MiG29Instruments
         {
             var wanted = new HashSet<GameObject>();
             bool keepCombat = MiG29InstrumentsPlugin.KeepCombatReadouts.Value;
-            foreach (var app in FindObjectsOfType<HUDApp>())
+            foreach (var app in FindObjectsByType<HUDApp>(FindObjectsSortMode.None))
             {
                 string kind = AppTypeField != null ? AppTypeField.GetValue(app)?.ToString() : "HUD";
                 if (kind == "MFD") continue;                                     // cockpit screens stay
@@ -79,6 +83,8 @@ namespace MiG29Instruments
                     if (go != null) wanted.Add(go);
                 }
 
+            Scan3D(keepCombat);
+
             // restore anything no longer wanted (e.g. "keep combat readouts" switched on)
             var drop = new List<GameObject>();
             foreach (var kv in hidden) if (!wanted.Contains(kv.Key)) drop.Add(kv.Key);
@@ -91,6 +97,22 @@ namespace MiG29Instruments
                 if (cg == null) { h.group = go.AddComponent<CanvasGroup>(); h.added = true; h.group.interactable = false; h.group.blocksRaycasts = false; }
                 hidden[go] = h;
             }
+        }
+
+        void Scan3D(bool keepCombat)
+        {
+            var wanted = new HashSet<Renderer>();
+            foreach (var app in FindObjectsByType<PhysicalHUDApp>(FindObjectsSortMode.None))
+            {
+                var flat = app.LegacyAppType;                                    // the flat HUD's app it stands for; none: a warning or a screen
+                if (flat == null || (keepCombat && CombatReadouts.Contains(flat.Name))) continue;
+                wanted.UnionWith(app.GetComponentsInChildren<Renderer>(true));
+            }
+            var c = SceneSingleton<PhysicalHUDCenter>.i;
+            if (c != null) wanted.UnionWith(new Renderer[] { c.CompassTapeRenderer, c.CompassInRenderer, c.PitchLadderRenderer, c.WaterlineRenderer, c.FlightPathRenderer });
+            foreach (var r in hidden3D) if (r != null && !wanted.Contains(r)) r.forceRenderingOff = false;
+            hidden3D.Clear();
+            foreach (var r in wanted) if (r != null) { r.forceRenderingOff = true; hidden3D.Add(r); }
         }
 
         void Restore(GameObject go)
@@ -107,6 +129,8 @@ namespace MiG29Instruments
         {
             foreach (var go in new List<GameObject>(hidden.Keys)) Restore(go);
             hidden.Clear();
+            foreach (var r in hidden3D) if (r != null) r.forceRenderingOff = false;
+            hidden3D.Clear();
         }
     }
 }

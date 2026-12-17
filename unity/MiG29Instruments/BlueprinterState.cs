@@ -43,6 +43,7 @@ namespace MiG29Instruments
                 if (state == "Failed")
                     MiG29InstrumentsPlugin.Log.LogError($"Blueprinter failed to load the mods (its own error popup and Player.log say why): the {mod} will be missing.");
                 if (state != "Ready") return;
+                foreach (var j in jets) ColdFront.Apply(j.key);   // what 0.35 expects of a jet and a 0.34 .nobp does not have
                 var lookup = Encyclopedia.Lookup;
                 var found = jets.Where(j => lookup != null && lookup.ContainsKey(j.key)).ToArray();
                 if (found.Length == 0 || (needAll && found.Length < jets.Length))

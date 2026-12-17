@@ -116,8 +116,8 @@ namespace MiG29Instruments
             var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = r.sharedMaterials;
             go.transform.SetParent(Datum.origin, true);
             var body = go.AddComponent<Rigidbody>();
-            body.mass = 3f; body.drag = 0.8f; body.angularDrag = 0.2f;
-            body.velocity = (from != null ? from.GetPointVelocity(at) : Vector3.zero) + Random.onUnitSphere * Random.Range(3f, 9f);
+            body.mass = 3f; body.linearDamping = 0.8f; body.angularDamping = 0.2f;
+            body.linearVelocity = (from != null ? from.GetPointVelocity(at) : Vector3.zero) + Random.onUnitSphere * Random.Range(3f, 9f);
             body.angularVelocity = Random.insideUnitSphere * 12f;
             Object.Destroy(go, ShardLife);
             Object.Destroy(m, ShardLife + 0.1f);

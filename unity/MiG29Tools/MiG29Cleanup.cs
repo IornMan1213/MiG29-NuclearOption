@@ -60,7 +60,7 @@ namespace MiG29Tools
                 foreach (var t in dead) { removed.Add(t.name); Object.DestroyImmediate(t.gameObject); }
             }
 
-            var lg = go.GetComponent<LODGroup>();
+            var lg = go.GetComponentInChildren<LODGroup>(true);
             if (lg != null)
             {
                 var lods = lg.GetLODs();
