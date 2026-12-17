@@ -62,6 +62,9 @@ namespace MiG29Tools
             Attach(root, "EjectionSeat", parts["seat"], modelOffset, mat, save, movePivot: false);
             Attach(root, "tacScreen", parts["screen"], modelOffset, null, save, movePivot: false);
             Attach(root, "warningLights", parts["lamps"], modelOffset, null, save, movePivot: false);
+            // 0.35's terrain lamp: the KR-67's, at its own panel's place. The game needs its renderer; without a mesh it shows nothing
+            var terrainLamp = root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.name == "warningLights_terrain");
+            if (terrainLamp != null) terrainLamp.sharedMesh = null;
             BuildCustom(root, cockpitPart, modelOffset, mat, save);
             BuildInstruments(cockpitPart, parts.Values, modelOffset, mat, save);
             BuildGroups(root, cockpitPart, parts["tub"], groups, modelOffset, mat, save);

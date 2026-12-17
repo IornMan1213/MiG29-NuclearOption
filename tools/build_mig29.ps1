@@ -91,6 +91,18 @@ if ((Test-Path "$src/cockpit_mesh_base.json") -and (Select-String -Path "$src/co
 $layoutFile = Join-Path (Split-Path $PSScriptRoot) "cockpit/layout.json"
 if (Test-Path $layoutFile) { New-Item -ItemType Directory -Force "$src/custom" | Out-Null; Copy-Item $layoutFile "$src/custom/layout.json" -Force }
 
+# Unity 6 (game 0.35 and newer): the game code goes in from inside the editor, see tools/unity6/README.md
+if ((Get-Content (Join-Path $Project "ProjectSettings/ProjectVersion.txt") -Raw) -match "m_EditorVersion: 6000") {
+    $job = Join-Path $Project "Assets/Editor/Setup35"; New-Item -ItemType Directory -Force $job | Out-Null
+    Copy-Item (Join-Path $PSScriptRoot "unity6/*.cs") $job -Force
+    $env:MIG29_OUT = Join-Path $Project "MiG29Build"
+    New-Item -ItemType Directory -Force $env:MIG29_OUT | Out-Null
+    Remove-Item "$env:MIG29_OUT/*.nobp" -ErrorAction SilentlyContinue
+    $log = Join-Path $Project "MiG29Out_build.log"
+    $env:NO_JOB = "MiG29Tools.MiG29Builder.BuildAll"
+    $code = Invoke-Unity @('-buildTarget', 'Win64', '-executeMethod', 'GameCodeJob.Start') $log
+}
+else {
 # 1. Compile pass. Blueprinter keeps the game's Assembly-CSharp in ScriptAssemblies read-only, which makes
 #    batchmode compilation fail; clear it so the project compiles.
 foreach ($f in $dlls) { $d = Join-Path $sa $f; if (Test-Path $d) { Set-ItemProperty $d IsReadOnly $false } }
@@ -110,6 +122,7 @@ $env:MIG29_OUT = Join-Path $Project "MiG29Build"
 Remove-Item "$env:MIG29_OUT/*.nobp" -ErrorAction SilentlyContinue
 $log = Join-Path $Project "MiG29Out_build.log"
 $code = Invoke-Unity @('-executeMethod', 'MiG29Tools.MiG29Builder.BuildAll') $log
+}
 Select-String -Path $log -Pattern '\[MiG29\]|\[Blueprinter\]|error CS|Exception' | Where-Object { $_.Line -notmatch 'Licensing' } | ForEach-Object { $_.Line }
 Get-ChildItem $env:MIG29_OUT -Filter *.nobp | ForEach-Object { "OUTPUT $($_.FullName) $($_.Length)" }
 if (-not (Get-ChildItem $env:MIG29_OUT -Filter *.nobp)) {

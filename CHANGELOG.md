@@ -8,13 +8,17 @@ on 0.35, and this one does not work on 0.34.
 
 - **Engines and sound.** The game rebuilt its jet sounds. The MiG's engines, afterburners and the air rushing past now use them,
   and no longer throw errors on every frame.
+- **Solid wings.** The game now makes bending wings of joints like ours, so every part of the MiG sagged and flapped. They are rigid
+  again.
 - **Loadouts.** The game has a new loadout format; the hangar presets and the default loadout are filled in again.
 - **Heat-seeking missiles.** The R-73, R-27T and R-60M keep their resistance to flares, and like the game's own missile they now get
   harder to decoy from 5 seconds after launch. Their fuse is a little less exact at very high closing speeds, as the game's is.
 - **The 3D HUD.** "Hide flight HUD" also works on the game's new 3D HUD, and the KR-67's extra readouts on it are there.
 - **Damage and effects.** Bullet hits, the gun's hits on the ground and on concrete, a dropped tank's impact and the inner canopy
   glass use the effects and materials that replaced the old ones.
-- **Terrain warning.** The spoken warning works. The cockpit has no lamp for it yet.
+- **Start-up.** On the ground the MiG now starts cold like the game's own jets: the HUD is off and the radar screen waits for the
+  throttle, then runs through its checks.
+- **Terrain warning.** The spoken "terrain" warning works.
 - **The gun no longer goes with the nose cone.** It sat in the cockpit section but was attached to the nose cone, so losing only the
   nose cone stopped it firing.
 
