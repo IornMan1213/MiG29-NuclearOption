@@ -31,7 +31,7 @@ namespace MiG29Instruments
         internal static BepInEx.Configuration.ConfigEntry<float> CobraSeconds;
         internal static BepInEx.Configuration.ConfigEntry<bool> CobraSound;
         internal static BepInEx.Configuration.ConfigEntry<bool> R27RCue;
-        internal static BepInEx.Configuration.ConfigEntry<bool> FuelTimeReadout, TankFuelReadout, OwnStartUp, StartUpRussian, BeamCue, Gunsight, Ccip, Irst;
+        internal static BepInEx.Configuration.ConfigEntry<bool> FuelTimeReadout, TankFuelReadout, OwnStartUp, StartUpRussian, BeamCue, Gunsight, Ccip, Irst, SmokeTrail, ShockDiamonds;
         internal static BepInEx.Configuration.ConfigEntry<BepInEx.Configuration.KeyboardShortcut> HelmetSightKey;
         internal static BepInEx.Configuration.ConfigEntry<float> SpoVolume;
         internal static BepInEx.Configuration.ConfigEntry<BepInEx.Configuration.KeyboardShortcut> FlaresKey, ChaffKey;
@@ -124,6 +124,9 @@ namespace MiG29Instruments
             HelmetSightKey = Config.Bind("Weapons", "Helmet sight key", new BepInEx.Configuration.KeyboardShortcut(KeyCode.H, KeyCode.LeftControl),
                 "Switches the Shchel-3UM helmet sight on or off. While on, with a heat-seeking missile selected, the enemy aircraft you look at " +
                 "(within 45 degrees of the nose) becomes your target. " + Hotkeys.JoystickHelp);
+            SmokeTrail = Config.Bind("Looks", "RD-33 smoke trail", true,
+                "The 9.12's early RD-33s smoke at military power: a thin dark trail that clears in afterburner and at idle and thins with height");
+            ShockDiamonds = Config.Bind("Looks", "Shock diamonds", true, "Bright rings in the afterburner plume at full afterburner, low down (fading out by 6 km)");
             InstallCheck.Run();
             BlueprinterState.Hook("MiG-29 Fulcrum mod", new[] { ("mig29_Fulcrum", "MiG-29") }, true);
             CockpitSetups.Init(Config);   // cockpit setups (.cpit) in the Cockpits folder
@@ -206,6 +209,7 @@ namespace MiG29Instruments
                             if (a.GetComponent<ChuteDriver>() == null) a.gameObject.AddComponent<ChuteDriver>();
                             if (a.GetComponent<TorqueLinkDriver>() == null) a.gameObject.AddComponent<TorqueLinkDriver>();
                             if (a.GetComponent<IrstSensor>() == null) a.gameObject.AddComponent<IrstSensor>();   // OEPS-29 (Sensors.cs)
+                            if (a.GetComponent<ExhaustDriver>() == null) a.gameObject.AddComponent<ExhaustDriver>();   // smoke and shock diamonds (Exhaust.cs)
                         }
                     Holes.MiGsPresent = any;
                 }
