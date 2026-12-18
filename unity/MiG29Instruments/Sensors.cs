@@ -13,6 +13,7 @@ namespace MiG29Instruments
     public class IrstSensor : MonoBehaviour
     {
         const float HeadOn = 15000f, TailOn = 25000f, Cone = 60f, Interval = 1f;
+        readonly System.Collections.Generic.HashSet<PersistentID> seen = new System.Collections.Generic.HashSet<PersistentID>();   // the player's finds, logged once each
         static List<Aircraft> all = new List<Aircraft>();
         static float allAt = -10f;
         Aircraft ac;
@@ -51,6 +52,7 @@ namespace MiG29Instruments
                 if (Physics.Linecast(from, t.transform.position, PhysicsLayers.StaticsMask)) continue;   // hills and buildings in the way
                 ac.NetworkHQ.RpcUpdateTrackingInfo(t.persistentID);
                 if (player) PlayerTracks++;
+                if (player && seen.Add(t.persistentID)) MiG29InstrumentsPlugin.Log.LogInfo($"IRST: {t.name} found at {dist / 1000f:0.0} km, {(tail > 0.5f ? "from behind" : "head-on")}");
             }
         }
 
