@@ -25,6 +25,7 @@ namespace MiG29Instruments
                 Add<FuelTimeApp>(__instance, text, "MiG_FuelTime", new Vector3(-30f, -14f, 0f), TextAlignmentOptions.Center);
                 Add<TankFuelApp>(__instance, text, "MiG_TankFuel", new Vector3(-30f, -18f, 0f), TextAlignmentOptions.Center);
                 Add<R27RCueApp>(__instance, text, "MiG_R27RCue", new Vector3(0f, -24f, 0f), TextAlignmentOptions.Center);
+                Add<BeamCueApp>(__instance, text, "MiG_BeamCue", new Vector3(0f, 16f, 0f), TextAlignmentOptions.Center);
             }
             catch (Exception e) { MiG29InstrumentsPlugin.Log.LogError(e); }
         }
