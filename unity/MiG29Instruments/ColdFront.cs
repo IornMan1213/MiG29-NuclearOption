@@ -60,6 +60,13 @@ namespace MiG29Instruments
             {
                 if (def.leadershipPriority == 0) def.leadershipPriority = stock.leadershipPriority;
                 if (def.positionOrder == PositionOrder.None) def.positionOrder = stock.positionOrder;
+                // the definition is built from the KR-67's, Workshop tag "KR-67 Ifrit" included, and the game offers a Workshop livery
+                // to every aircraft whose tag matches the livery's aircraft: the KR-67's liveries showed on the MiG. Its own name instead.
+                if (def.WorkshopTag != def.unitName)
+                {
+                    MiG29InstrumentsPlugin.Log.LogInfo($"Workshop tag '{def.WorkshopTag}' replaced with '{def.unitName}', so KR-67 liveries stay on the KR-67");
+                    def.WorkshopTag = def.unitName;
+                }
             });
             MiG29InstrumentsPlugin.Log.Log(failed > 0 ? BepInEx.Logging.LogLevel.Error : BepInEx.Logging.LogLevel.Info,
                 $"0.35 parts: {filled} gaps filled from the game's own KR-67" + (failed > 0 ? $", {failed} steps failed (above)" : ""));
