@@ -70,6 +70,9 @@ Push-Location (Split-Path $tools)
 & $py "$tools/livery_digital.py" "$src/mig29_basecolor.png" "$src/mig29_mesh.json" "$src/mig29_basecolor_digital.png"; if ($LASTEXITCODE -ne 0) { throw "livery_digital failed" }
 & $py "$tools/livery_display.py" "$src/mig29_basecolor.png" "$src/mig29_mesh.json" "$src/mig29_basecolor_display.png"; if ($LASTEXITCODE -ne 0) { throw "livery_display failed" }
 & $py "$tools/livery_profiles.py" "$src/mig29_basecolor.png" "$src/mig29_mesh.json" "$src"; if ($LASTEXITCODE -ne 0) { throw "livery_profiles failed" }
+# worn versions of the grey and the four team schemes (frontline dirt, exhaust soot, gun gas: livery_weather.py)
+$worn = @(); foreach ($k in @("", "_bdf_coastal", "_bdf_woodland", "_pala_desert", "_pala_night")) { $worn += "$src/mig29_basecolor$k.png", "$src/mig29_basecolor${k}_worn.png" }
+& $py "$tools/livery_weather.py" "$src/mig29_dmg_pos.npz" @worn; if ($LASTEXITCODE -ne 0) { throw "livery_weather failed" }
 # hand-painted livery (blender/livery_edit.py) when there is one
 $custom = Join-Path (Split-Path $PSScriptRoot) "blender/livery/mig29_livery_custom.png"
 Remove-Item "$src/mig29_basecolor_custom.png" -ErrorAction SilentlyContinue
