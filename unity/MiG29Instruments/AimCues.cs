@@ -14,10 +14,12 @@ namespace MiG29Instruments
     {
         const float GunMaxRange = 2500f, BombDrag = 2.5e-5f, RocketSpeed = 600f;
         Vector3? gunAim, groundAim;
+        WeaponInfo lastInfo; bool muzzleLogged;
         string gunLabel, groundLabel;
         Texture2D ring, dot;
         GUIStyle style;
 
+        static readonly System.Reflection.FieldInfo MuzzlesField = typeof(Gun).GetField("muzzles", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         static readonly string[] Unguided = { "FAB", "OFAB", "ODAB", "BetAB", "ZAB", "RBK", "PBK", "KMGU", "RN-40" };
         static readonly string[] Rockets = { "S-5", "S-8", "S-13", "S-24", "S-25", "B-8", "B-13", "UB-32" };
 
@@ -39,6 +41,12 @@ namespace MiG29Instruments
             if (info == null) return;
             if (info.gun) { if (MiG29InstrumentsPlugin.Gunsight.Value) Gun(ac, station, info); }
             else if (MiG29InstrumentsPlugin.Ccip.Value && IsUnguided(info, out bool rocket)) Ground(ac, rocket);
+            if (info != lastInfo)
+            {
+                lastInfo = info;
+                bool ug = IsUnguided(info, out bool rk);
+                MiG29InstrumentsPlugin.Log.LogInfo($"aim cues: {info.weaponName} selected: gun {info.gun}, bomb {info.bomb}, unguided {ug}, rocket {rk}, ground mark {(groundAim.HasValue ? "yes" : "no")}");
+            }
         }
 
         static bool IsUnguided(WeaponInfo info, out bool rocket)
@@ -46,7 +54,8 @@ namespace MiG29Instruments
             rocket = false;
             string n = info.weaponName ?? "";
             foreach (var r in Rockets) if (n.StartsWith(r)) { rocket = true; return true; }
-            if (!info.bomb || info.glideBomb || info.laserGuided) return false;
+            // Taiga's free-fall bombs are built as missiles with a tiny seeker (the game has no seekerless bomb), so the name decides
+            if (info.glideBomb || info.laserGuided) return false;
             foreach (var u in Unguided) if (n.StartsWith(u)) return true;
             return false;
         }
@@ -56,7 +65,16 @@ namespace MiG29Instruments
             var targets = ac.weaponManager.GetTargetList();
             if (targets == null || targets.Count == 0 || targets[0] == null || !(targets[0] is Aircraft || targets[0].rb != null)) return;
             var target = targets[0];
-            var gun = station.Weapons.Count > 0 && station.Weapons[0] != null ? station.Weapons[0].transform : ac.transform;
+            // the rounds leave each muzzle along its forward (Gun.SpawnBullet), not along the gun's own transform
+            var weapon = station.Weapons.Count > 0 ? station.Weapons[0] : null;
+            var muzzles = weapon is Gun g ? MuzzlesField?.GetValue(g) as Transform[] : null;
+            var gun = muzzles != null && muzzles.Length > 0 && muzzles[0] != null ? muzzles[0] : weapon != null ? weapon.transform : ac.transform;
+            if (!muzzleLogged)
+            {
+                muzzleLogged = true;
+                var lf = ac.transform.InverseTransformDirection(gun.forward);
+                MiG29InstrumentsPlugin.Log.LogInfo($"gunsight: muzzle {gun.name}, {(muzzles != null ? muzzles.Length : 0)} muzzles, forward in the jet's frame ({lf.x:F3}, {lf.y:F3}, {lf.z:F3}): {Mathf.Atan2(lf.x, lf.z) * Mathf.Rad2Deg:F1} deg right, {Mathf.Atan2(lf.y, lf.z) * Mathf.Rad2Deg:F1} deg up");
+            }
             Vector3 own = gun.position, tpos = target.transform.position;
             float range = Vector3.Distance(own, tpos);
             if (range > GunMaxRange) { gunLabel = $"GUN  {range / 1000f:0.0} KM"; return; }

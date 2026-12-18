@@ -47,14 +47,14 @@ namespace MiG29Instruments
 
         internal static void Track(Missile m, SARHSeeker seeker)
         {
-            if (known.Add(m)) shots.Add(new Shot { m = m, seeker = seeker });
+            if (known.Add(m)) { shots.Add(new Shot { m = m, seeker = seeker }); MiG29InstrumentsPlugin.Log.LogInfo($"R-27R cue: tracking {m.name}, target {(R27RNoTarget.TargetOf(seeker) != null ? R27RNoTarget.TargetOf(seeker).name : "none")}"); }
         }
 
         void Update()
         {
             if (Time.unscaledTime < nextUpdate) return;
             nextUpdate = Time.unscaledTime + 0.2f;
-            text = null; Text = null;
+            var was = Text; text = null; Text = null;
             for (int i = shots.Count - 1; i >= 0; i--)
                 if (shots[i].m == null) { known.Remove(shots[i].m); shots.RemoveAt(i); }
             if (!MiG29InstrumentsPlugin.R27RCue.Value) return;
@@ -85,6 +85,7 @@ namespace MiG29Instruments
                        (nearest > 0f ? $"  ({Mathf.CeilToInt(nearest)} s)" : "");
             else if (Time.unscaledTime < lostUntil)
                 text = "R-27R: lock lost";
+            if ((text == null) != (was == null)) MiG29InstrumentsPlugin.Log.LogInfo($"R-27R cue: {(text ?? "off")}");
             Text = text;
         }
 
