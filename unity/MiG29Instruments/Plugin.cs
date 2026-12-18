@@ -31,7 +31,7 @@ namespace MiG29Instruments
         internal static BepInEx.Configuration.ConfigEntry<float> CobraSeconds;
         internal static BepInEx.Configuration.ConfigEntry<bool> CobraSound;
         internal static BepInEx.Configuration.ConfigEntry<bool> R27RCue;
-        internal static BepInEx.Configuration.ConfigEntry<bool> FuelTimeReadout, TankFuelReadout, OwnStartUp, StartUpRussian, BeamCue, Gunsight, Ccip, Irst, SmokeTrail, ShockDiamonds, EngineSpread;
+        internal static BepInEx.Configuration.ConfigEntry<bool> FuelTimeReadout, TankFuelReadout, OwnStartUp, StartUpRussian, BeamCue, Gunsight, Ccip, Irst, SmokeTrail, ShockDiamonds, EngineSpread, Louvres, ParkedKit;
         internal static BepInEx.Configuration.ConfigEntry<BepInEx.Configuration.KeyboardShortcut> HelmetSightKey;
         internal static BepInEx.Configuration.ConfigEntry<float> SpoVolume;
         internal static BepInEx.Configuration.ConfigEntry<BepInEx.Configuration.KeyboardShortcut> FlaresKey, ChaffKey;
@@ -130,6 +130,10 @@ namespace MiG29Instruments
             EngineSpread = Config.Bind("Flight", "Asymmetric thrust", true,
                 "Each RD-33 pushes from its own nozzle, about a metre either side of the centreline, so with one engine shot out the jet yaws towards the dead side " +
                 "and needs rudder, as the real one does. Takes effect on the next spawn");
+            Louvres = Config.Bind("Looks", "Overwing louvres", true,
+                "The louvres on top of the wing root extensions open whenever the intake doors close on the ground, and shut at take-off. Takes effect on the next spawn");
+            ParkedKit = Config.Bind("Looks", "Ladder and covers when parked", true,
+                "Parked with the engines off: the boarding ladder, red intake covers, nozzle covers and their remove-before-flight streamers. Gone as soon as an engine turns");
             InstallCheck.Run();
             BlueprinterState.Hook("MiG-29 Fulcrum mod", new[] { ("mig29_Fulcrum", "MiG-29") }, true);
             CockpitSetups.Init(Config);   // cockpit setups (.cpit) in the Cockpits folder
@@ -213,6 +217,8 @@ namespace MiG29Instruments
                             if (a.GetComponent<TorqueLinkDriver>() == null) a.gameObject.AddComponent<TorqueLinkDriver>();
                             if (a.GetComponent<IrstSensor>() == null) a.gameObject.AddComponent<IrstSensor>();   // OEPS-29 (Sensors.cs)
                             if (a.GetComponent<ExhaustDriver>() == null) a.gameObject.AddComponent<ExhaustDriver>();   // smoke and shock diamonds (Exhaust.cs)
+                            if (a.GetComponent<LouvreDriver>() == null) a.gameObject.AddComponent<LouvreDriver>();   // overwing louvres (Louvres.cs)
+                            if (a.GetComponent<ParkedDriver>() == null) a.gameObject.AddComponent<ParkedDriver>();   // ladder and covers (Parked.cs)
                         }
                     Holes.MiGsPresent = any;
                 }
