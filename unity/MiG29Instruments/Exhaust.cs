@@ -39,7 +39,7 @@ namespace MiG29Instruments
             var frames = MiG29InstrumentsPlugin.EngineSpread.Value ? MiGParts.Named(ac, "MiG29_nozzle_") : null;
             if (frames == null || frames.Count < 2) return;
             var root = ac.transform;
-            foreach (var n in ac.GetComponentsInChildren<JetNozzle>(true))
+            foreach (var n in Nozzles())
             {
                 var thrust = ThrustField?.GetValue(n) as Transform;
                 if (thrust == null) continue;
@@ -54,16 +54,32 @@ namespace MiG29Instruments
                 }
                 if (best == null) continue;
                 float x = root.InverseTransformPoint(best.position).x;
-                if (Mathf.Abs(x) <= Mathf.Abs(local.x)) continue;
+                if (Mathf.Abs(x) <= Mathf.Abs(local.x) + 0.05f) continue;   // 0.35's own thrust points already sit on the nozzles
                 thrust.position = root.TransformPoint(new Vector3(x, local.y, local.z));
                 MiG29InstrumentsPlugin.Log.LogInfo($"{ac.name}: thrust point {n.name} moved from x {local.x:F2} to {x:F2} m");
             }
         }
 
+        // the nozzles sit on the engine parts, which in 0.35 are not always children of the aircraft's root
+        List<JetNozzle> Nozzles()
+        {
+            var found = new List<JetNozzle>();
+            foreach (var root in MiGParts.Roots(ac))
+                foreach (var n in root.GetComponentsInChildren<JetNozzle>(true))
+                    if (!found.Contains(n)) found.Add(n);
+            if (found.Count == 0)
+                foreach (var n in UnityEngine.Object.FindObjectsByType<JetNozzle>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    var part = n.GetComponentInParent<UnitPart>(true);
+                    if (part != null && part.parentUnit == ac && !found.Contains(n)) found.Add(n);
+                }
+            return found;
+        }
+
         void Build()
         {
             SpreadThrust();
-            foreach (var n in ac.GetComponentsInChildren<JetNozzle>(true))
+            foreach (var n in Nozzles())
             {
                 var thrust = ThrustField?.GetValue(n) as Transform;
                 if (thrust != null && MiG29InstrumentsPlugin.SmokeTrail.Value && FailureField?.GetValue(n) is GameObject fail) MakeSmoke(fail, thrust);
@@ -81,7 +97,7 @@ namespace MiG29Instruments
                     go.transform.SetParent(f.parent, false);
                     go.transform.localPosition = f.localPosition + new Vector3(b.center.x, b.center.y, (b.center.z - dir * len / 2f) + dir * len * at);
                     go.transform.localRotation = f.localRotation;
-                    float w = Mathf.Lerp(0.55f, 0.35f, at);
+                    float w = Mathf.Lerp(0.38f, 0.22f, at);
                     go.transform.localScale = new Vector3(w, w, 0.06f);
                     go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                     var dr = go.AddComponent<MeshRenderer>();
@@ -92,6 +108,8 @@ namespace MiG29Instruments
                 }
                 plumes.Add(p);
             }
+            int nz = Nozzles().Count;
+            MiG29InstrumentsPlugin.Log.LogInfo($"{ac.name}: exhaust built, {nz} nozzles, {smoke.Count} smoke systems, {plumes.Count} plumes, nozzle frames {MiGParts.Named(ac, "MiG29_nozzle_").Count}");
         }
 
         void MakeSmoke(GameObject prefab, Transform at)
@@ -103,14 +121,18 @@ namespace MiG29Instruments
             fx.transform.localPosition = Vector3.zero; fx.transform.localRotation = Quaternion.identity;
             foreach (var c in fx.GetComponentsInChildren<Component>(true))
                 if (c is Light || c is AudioSource || (c is MonoBehaviour && !(c is ParticleSystem))) DestroyImmediate(c);
+            // the prefab (turbineFIre) is flames, sparks, smoke and a light: only the smoke stays
             foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>(true))
+                if (ps.gameObject != fx && ps.name.IndexOf("smoke", StringComparison.OrdinalIgnoreCase) < 0) ps.gameObject.SetActive(false);
+            foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>(false))
             {
+                if (ps.name.IndexOf("smoke", StringComparison.OrdinalIgnoreCase) < 0) { var e0 = ps.emission; e0.enabled = false; continue; }
                 var main = ps.main;
-                main.startColor = new Color(0.22f, 0.21f, 0.2f, 0.45f);
-                main.startSizeMultiplier *= 0.6f;
+                main.startColor = new Color(0.3f, 0.29f, 0.28f, 0.22f);
+                main.startSizeMultiplier *= 0.3f;
                 main.loop = true;
                 var em = ps.emission;
-                smoke.Add(new Smoke { ps = ps, rate = Mathf.Max(em.rateOverTimeMultiplier, 5f) });
+                smoke.Add(new Smoke { ps = ps, rate = Mathf.Max(em.rateOverTimeMultiplier * 0.5f, 4f) });
                 em.rateOverTimeMultiplier = 0f;
             }
             holder.SetActive(true);
@@ -125,7 +147,8 @@ namespace MiG29Instruments
                 {
                     if (Time.time < nextTry || tries > 10) return;
                     nextTry = Time.time + 1f; tries++;
-                    if (MiGParts.Named(ac, "MiG29_abflame_").GetEnumerator().MoveNext()) { Build(); built = true; }
+                    if (MiGParts.Named(ac, "MiG29_abflame_").Count > 0) { Build(); built = true; }
+                    else if (tries > 10) MiG29InstrumentsPlugin.Log.LogWarning($"{ac.name}: no afterburner flames found, no smoke or shock diamonds");
                     return;
                 }
                 Diamonds();
@@ -180,7 +203,7 @@ namespace MiG29Instruments
                     if (!on) continue;
                     var dm = d.sharedMaterial;
                     float fade = 1f - i * 0.18f;
-                    if (dm.HasProperty(BrightnessId)) dm.SetFloat(BrightnessId, bright * 1.6f * k * fade);
+                    if (dm.HasProperty(BrightnessId)) dm.SetFloat(BrightnessId, bright * 0.35f * k * fade);
                     if (dm.HasProperty(TemperatureId)) dm.SetFloat(TemperatureId, temp * 1.2f);
                 }
             }

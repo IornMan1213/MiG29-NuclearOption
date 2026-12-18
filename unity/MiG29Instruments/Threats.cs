@@ -78,6 +78,7 @@ namespace MiG29Instruments
             }
             beaming &= radarMissile;
             if (beaming) BeamText = "BEAM  -  CHAFF";
+            if (beaming != wasBeaming) MiG29InstrumentsPlugin.Log.LogInfo(beaming ? "beam cue on" : "beam cue off");
             if (beaming && !wasBeaming && vol > 0f) audioSource.PlayOneShot(beamTone);
             wasBeaming = beaming;
         }

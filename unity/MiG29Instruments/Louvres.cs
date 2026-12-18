@@ -58,7 +58,7 @@ namespace MiG29Instruments
                     var slat = new GameObject("slat"); slat.transform.SetParent(hinge, false);
                     slat.transform.localScale = new Vector3(width, Thick, length * 0.96f);
                     slat.AddComponent<MeshFilter>().sharedMesh = SlatMesh();
-                    var sr = slat.AddComponent<MeshRenderer>(); sr.sharedMaterial = mat;
+                    var sr = slat.AddComponent<MeshRenderer>(); sr.sharedMaterial = mat; sr.enabled = false;   // closed, the skin's own panel shows
                     sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     var slot = new GameObject("slot"); slot.transform.SetParent(hinge, false);
                     slot.transform.localPosition = new Vector3(0f, -Lift * 0.5f, 0f);
@@ -98,6 +98,8 @@ namespace MiG29Instruments
                     if (s.hinge == null) continue;
                     s.hinge.GetChild(0).localRotation = turn;
                     if (s.slot != null) s.slot.enabled = amount > 0.02f;
+                    var sr = s.hinge.GetChild(0).GetComponent<MeshRenderer>();
+                    if (sr != null) sr.enabled = amount > 0.02f;
                 }
             }
             catch (Exception e) { MiG29InstrumentsPlugin.Log.LogError(e); enabled = false; }
