@@ -31,6 +31,7 @@ namespace MiG29Instruments
         internal static BepInEx.Configuration.ConfigEntry<float> CobraSeconds;
         internal static BepInEx.Configuration.ConfigEntry<bool> CobraSound;
         internal static BepInEx.Configuration.ConfigEntry<bool> R27RCue;
+        internal static BepInEx.Configuration.ConfigEntry<bool> FuelTimeReadout, TankFuelReadout, OwnStartUp, StartUpRussian;
         internal static BepInEx.Configuration.ConfigEntry<BepInEx.Configuration.KeyboardShortcut> FlaresKey, ChaffKey;
         internal static BepInEx.Configuration.ConfigEntry<string> ChaffProgramme;
 
@@ -60,6 +61,7 @@ namespace MiG29Instruments
             TryPatch(harmony, typeof(BlastAim), "missile blast aim points");   // blast lines aimed deeper into the MiG's parts (BlastAim.cs)
             TryPatch(harmony, typeof(NoBootScreen), "HUD start-up screen");
             TryPatch(harmony, typeof(StiffJoints), "stiff joints");   // 0.35 took our joint setting for its wing flex (ColdFront.cs)
+            TryPatch(harmony, typeof(HudAppsAdd), "HUD readouts"); TryPatch(harmony, typeof(StartUpText), "start-up text");   // HudApps.cs
             PanelLighting = Config.Bind("Cockpit", "Night panel lighting", 1f,
                 new BepInEx.Configuration.ConfigDescription("Brightness of the cockpit flood lights at night (0 = off)", new BepInEx.Configuration.AcceptableValueRange<float>(0f, 4f)));
             JettisonKey = Config.Bind("Drop tanks", "Jettison key", new BepInEx.Configuration.KeyboardShortcut(KeyCode.J, KeyCode.LeftControl),
@@ -95,6 +97,14 @@ namespace MiG29Instruments
             CobraSound = Config.Bind("Flight", "Cobra sound", true, "A short tone when the limiters go off and when they come back on");
             R27RCue = Config.Bind("Weapons", "R-27R lock cue", true,
                 "While an R-27R you fired is guiding, a line under the crosshair says to hold the lock, with the time to impact; it says so when the lock is lost");
+            FuelTimeReadout = Config.Bind("HUD", "Fuel time readout", true,
+                "Under the fuel gauge on the HUD: how long your fuel (internal and drop tanks) lasts at the present burn, in minutes and seconds");
+            TankFuelReadout = Config.Bind("HUD", "Drop tank fuel readout", true,
+                "While drop tanks hang, the HUD shows the fuel left in them, and TANKS EMPTY once they are dry and worth dropping");
+            OwnStartUp = Config.Bind("Cockpit", "MiG start-up text", true,
+                "On a cold start on the ground, the radar screen runs the MiG-29's own system checks (RD-33s, N019 radar, IRST, SPO-15) instead of the game's");
+            StartUpRussian = Config.Bind("Cockpit", "Start-up text in Russian", false,
+                "Show the MiG's start-up checks in Russian");
             InstallCheck.Run();
             BlueprinterState.Hook("MiG-29 Fulcrum mod", new[] { ("mig29_Fulcrum", "MiG-29") }, true);
             CockpitSetups.Init(Config);   // cockpit setups (.cpit) in the Cockpits folder
@@ -109,6 +119,7 @@ namespace MiG29Instruments
             go.AddComponent<ChaffDriver>();   // chaff programmes and clouds (Chaff.cs)
             go.AddComponent<CmKeys>();   // the optional flare / chaff keys
             go.AddComponent<R27RCue>();
+            go.AddComponent<HudFlat>();   // the MiG's HUD readouts on the flat HUD (HudApps.cs)
             Log.LogInfo("MiG-29 instruments ready");
         }
     }

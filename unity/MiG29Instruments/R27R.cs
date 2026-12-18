@@ -41,6 +41,8 @@ namespace MiG29Instruments
 
         string text;
         float nextUpdate, lostUntil;
+        // the cue's text, also shown on the 3D HUD by R27RCueApp (HudApps.cs); null when there is nothing to say
+        internal static string Text { get; private set; }
         GUIStyle style, shadow;
 
         internal static void Track(Missile m, SARHSeeker seeker)
@@ -52,7 +54,7 @@ namespace MiG29Instruments
         {
             if (Time.unscaledTime < nextUpdate) return;
             nextUpdate = Time.unscaledTime + 0.2f;
-            text = null;
+            text = null; Text = null;
             for (int i = shots.Count - 1; i >= 0; i--)
                 if (shots[i].m == null) { known.Remove(shots[i].m); shots.RemoveAt(i); }
             if (!MiG29InstrumentsPlugin.R27RCue.Value) return;
@@ -83,11 +85,12 @@ namespace MiG29Instruments
                        (nearest > 0f ? $"  ({Mathf.CeilToInt(nearest)} s)" : "");
             else if (Time.unscaledTime < lostUntil)
                 text = "R-27R: lock lost";
+            Text = text;
         }
 
         void OnGUI()
         {
-            if (string.IsNullOrEmpty(text)) return;
+            if (string.IsNullOrEmpty(text) || !HudFlat.FlatHud) return;   // on the 3D HUD R27RCueApp shows it on the glass
             float scale = Screen.height / 1080f;
             if (style == null)
             {
