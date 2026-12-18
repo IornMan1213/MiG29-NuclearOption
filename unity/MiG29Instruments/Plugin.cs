@@ -31,7 +31,7 @@ namespace MiG29Instruments
         internal static BepInEx.Configuration.ConfigEntry<float> CobraSeconds;
         internal static BepInEx.Configuration.ConfigEntry<bool> CobraSound;
         internal static BepInEx.Configuration.ConfigEntry<bool> R27RCue;
-        internal static BepInEx.Configuration.ConfigEntry<bool> FuelTimeReadout, TankFuelReadout, OwnStartUp, StartUpRussian, BeamCue, Gunsight, Ccip, Irst, SmokeTrail, ShockDiamonds;
+        internal static BepInEx.Configuration.ConfigEntry<bool> FuelTimeReadout, TankFuelReadout, OwnStartUp, StartUpRussian, BeamCue, Gunsight, Ccip, Irst, SmokeTrail, ShockDiamonds, EngineSpread;
         internal static BepInEx.Configuration.ConfigEntry<BepInEx.Configuration.KeyboardShortcut> HelmetSightKey;
         internal static BepInEx.Configuration.ConfigEntry<float> SpoVolume;
         internal static BepInEx.Configuration.ConfigEntry<BepInEx.Configuration.KeyboardShortcut> FlaresKey, ChaffKey;
@@ -127,6 +127,9 @@ namespace MiG29Instruments
             SmokeTrail = Config.Bind("Looks", "RD-33 smoke trail", true,
                 "The 9.12's early RD-33s smoke at military power: a thin dark trail that clears in afterburner and at idle and thins with height");
             ShockDiamonds = Config.Bind("Looks", "Shock diamonds", true, "Bright rings in the afterburner plume at full afterburner, low down (fading out by 6 km)");
+            EngineSpread = Config.Bind("Flight", "Asymmetric thrust", true,
+                "Each RD-33 pushes from its own nozzle, about a metre either side of the centreline, so with one engine shot out the jet yaws towards the dead side " +
+                "and needs rudder, as the real one does. Takes effect on the next spawn");
             InstallCheck.Run();
             BlueprinterState.Hook("MiG-29 Fulcrum mod", new[] { ("mig29_Fulcrum", "MiG-29") }, true);
             CockpitSetups.Init(Config);   // cockpit setups (.cpit) in the Cockpits folder

@@ -31,8 +31,38 @@ namespace MiG29Instruments
 
         void Start() => ac = GetComponent<Aircraft>();
 
+        // One engine out: each RD-33 pushes at its own nozzle, but the KR-67's thrust points sit only ~0.36 m either side of the centreline.
+        // Moved sideways onto the MiG's nozzles (MiG29_nozzle_L/R, about 1 m out), a dead engine yaws the jet towards it as on the real one.
+        // Height and length stay; with both running nothing changes, the pushes are symmetric.
+        void SpreadThrust()
+        {
+            var frames = MiG29InstrumentsPlugin.EngineSpread.Value ? MiGParts.Named(ac, "MiG29_nozzle_") : null;
+            if (frames == null || frames.Count < 2) return;
+            var root = ac.transform;
+            foreach (var n in ac.GetComponentsInChildren<JetNozzle>(true))
+            {
+                var thrust = ThrustField?.GetValue(n) as Transform;
+                if (thrust == null) continue;
+                var local = root.InverseTransformPoint(thrust.position);
+                Transform best = null; float bestD = float.MaxValue;
+                foreach (var f in frames)
+                {
+                    var fl = root.InverseTransformPoint(f.position);
+                    if (Mathf.Sign(fl.x) != Mathf.Sign(local.x)) continue;
+                    float d = Mathf.Abs(fl.z - local.z);
+                    if (d < bestD) { bestD = d; best = f; }
+                }
+                if (best == null) continue;
+                float x = root.InverseTransformPoint(best.position).x;
+                if (Mathf.Abs(x) <= Mathf.Abs(local.x)) continue;
+                thrust.position = root.TransformPoint(new Vector3(x, local.y, local.z));
+                MiG29InstrumentsPlugin.Log.LogInfo($"{ac.name}: thrust point {n.name} moved from x {local.x:F2} to {x:F2} m");
+            }
+        }
+
         void Build()
         {
+            SpreadThrust();
             foreach (var n in ac.GetComponentsInChildren<JetNozzle>(true))
             {
                 var thrust = ThrustField?.GetValue(n) as Transform;
