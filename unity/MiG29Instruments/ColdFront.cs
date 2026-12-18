@@ -30,6 +30,16 @@ namespace MiG29Instruments
             new[] { "gsh301_internal", "PTB1500", "PTB1150", "R73_single", null, null, null },                // Ferry
         };
 
+        // Extra hangar presets with Taiga Arsenal's stores, added only when Taiga is installed ("=": a key as the game knows it)
+        static readonly (string name, string[] keys)[] TaigaLoadouts =
+        {
+            ("SEAD (Taiga)", new[] { "gsh301_internal", "PTB1500", "=taiga_KH31P_single", "=taiga_KH25MP_single", "=taiga_R74M_outer", null, null }),
+            ("Anti-Ship (Taiga)", new[] { "gsh301_internal", "PTB1500", "=taiga_KH35U_single", "=taiga_R27ER_single", "=taiga_R74M_outer", null, null }),
+            ("Precision Strike (Taiga)", new[] { "gsh301_internal", "=taiga_KAB500L_single", "=taiga_KAB500L_single", "=taiga_R27ER_single", "=taiga_R74M_outer", null, null }),
+            ("Long-Range CAP (Taiga)", new[] { "gsh301_internal", "PTB1500", "=taiga_R27ER_single", "=taiga_R77_single", "=taiga_R74M_outer", null, null }),
+            ("Rocket Attack (Taiga)", new[] { "gsh301_internal", "PTB1500", "=taiga_B8M1_pod", "=taiga_B8M1OFP_pod", "=taiga_R74M_outer", null, null }),
+        };
+
         // MiG29Weapons' flare resistance; 0.35 adds a bonus that builds up with the time of flight, in the stock missile's proportion
         static readonly (string missile, float rejection)[] HeatSeekers = { ("R73", 2.2f), ("R27T", 1.6f), ("R60M", 1.4f) };
 
@@ -46,6 +56,7 @@ namespace MiG29Instruments
             }
             var jet = def.unitPrefab; var kr = stock.unitPrefab;
             Step("loadouts", () => FillLoadouts(def.aircraftParameters, stock.aircraftParameters));
+            Step("Taiga presets", () => AddTaigaLoadouts(def.aircraftParameters));
             Step("joints", () => RigidJoints(jet));
             Step("airflow sounds", () => AirflowSounds(jet.GetComponent<Aircraft>(), kr.GetComponent<Aircraft>()));
             Step("engine sounds", () => Pair<Turbojet>(jet, kr, EngineSounds));
@@ -265,12 +276,27 @@ namespace MiG29Instruments
             Loadout Make(string[] keys) { var l = new Loadout(keys.Select(k => Loadout.Mount.FromWeaponMountSafe(Mount(k))).ToList()); l.DebugCopyRuntimeToInspector(); return l; }
             bool Bare(Loadout l) => l == null || l.mounts.All(m => m.WeaponMount == null);
             if (Bare(to.DefaultPlayerLoadout)) { to.DefaultPlayerLoadout = Make(Loadouts[0]); filled++; }
-            if (to.StandardLoadouts == null || to.StandardLoadouts.Length != Loadouts.Length)
+            if (to.StandardLoadouts == null || to.StandardLoadouts.Length < Loadouts.Length)
                 throw new Exception($"{to.StandardLoadouts?.Length ?? 0} presets in the .nobp, {Loadouts.Length} here: the plugin and the .nobp are from different versions");
             for (int i = 0; i < Loadouts.Length; i++)
                 if (Bare(to.StandardLoadouts[i].loadout)) { to.StandardLoadouts[i].loadout = Make(Loadouts[i]); filled++; }
             if (Mathf.Approximately(to.cruiseThrottle, 0.99f)) { to.cruiseThrottle = stock.cruiseThrottle; filled++; }   // AI cruise: 0.35 lowered the KR-67's, whose 0.34 value ours still has
             Fill(to, stock, "physicalHUDExtras");   // the 3D HUD's extra readouts, beside the flat HUD's, which are the KR-67's too
+        }
+
+        static void AddTaigaLoadouts(AircraftParameters to)
+        {
+            if (!Encyclopedia.WeaponLookup.ContainsKey("taiga_R74M_outer")) return;   // Taiga Arsenal not installed
+            var list = to.StandardLoadouts.ToList();
+            foreach (var (name, keys) in TaigaLoadouts)
+            {
+                if (list.Any(l => l.Name == name)) continue;
+                if (keys.Any(k => k != null && k[0] == '=' && !Encyclopedia.WeaponLookup.ContainsKey(k.Substring(1)))) continue;   // an older Taiga
+                var l = new Loadout(keys.Select(k => Loadout.Mount.FromWeaponMountSafe(Mount(k))).ToList()); l.DebugCopyRuntimeToInspector();
+                list.Add(new StandardLoadout { Name = name, loadout = l, FuelRatio = list[0].FuelRatio });
+                filled++;
+            }
+            to.StandardLoadouts = list.ToArray();
         }
 
         static void GunEffects()
