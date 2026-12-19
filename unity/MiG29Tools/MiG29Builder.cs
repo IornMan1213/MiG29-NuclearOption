@@ -718,6 +718,9 @@ namespace MiG29Tools
             cr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(ModDir + "/weapons/MiG29_missiles.mat"); cr.enabled = false;
         }
 
+        [Serializable] class WellsPart { public string name; public float[] vertices; }
+        [Serializable] class WellsDump { public WellsPart[] parts; }
+
         [Serializable] class FodDump { public float[] hinge, axis, normal, outline; public float closed_deg, thickness; }
 
         // The door in its hinge's frame, open pose: the closed outline turned back up by -FodClosedDeg about the hinge. Front (toward the
@@ -817,6 +820,31 @@ namespace MiG29Tools
                 }
                 return (wv, wn, uv, piece.triangles);
             }).ToList();
+            // The model's own nose-well walls (95 skin triangles, MiG frame inside the well's box) lie on the bay walls that
+            // MiG29Wells builds, and the two fought for the same pixels: blotches of livery over the bay (user report, 2026-12-19).
+            // Everything inside the well's box is interior, so it goes; the bay walls are the well.
+            {
+                var wells = JsonUtility.FromJson<WellsDump>(File.ReadAllText(Path.Combine(SourceDir, "gear_wells.json")));
+                var nose = wells.parts.First(q => q.name == "nose");
+                Vector3 lo = Vector3.one * float.MaxValue, hi = Vector3.one * float.MinValue;
+                for (int i = 0; i + 2 < nose.vertices.Length; i += 3) { var q = new Vector3(nose.vertices[i], nose.vertices[i + 1], nose.vertices[i + 2]); lo = Vector3.Min(lo, q); hi = Vector3.Max(hi, q); }
+                lo -= Vector3.one * 0.02f; hi += Vector3.one * 0.02f;
+                int dropped = 0;
+                for (int pi = 0; pi < world.Count; pi++)
+                {
+                    if (pieces[pi].name != "body") continue;   // the cockpit tub reaches down near the well's top
+                    var (wv, wn, wuv, wt) = world[pi];
+                    var keep = new List<int>();
+                    for (int i = 0; i + 2 < wt.Length; i += 3)
+                    {
+                        var c = (wv[wt[i]] + wv[wt[i + 1]] + wv[wt[i + 2]]) / 3f - ModelOffset;
+                        if (c.x > lo.x && c.x < hi.x && c.y > lo.y && c.y < hi.y && c.z > lo.z && c.z < hi.z) { dropped++; continue; }
+                        keep.Add(wt[i]); keep.Add(wt[i + 1]); keep.Add(wt[i + 2]);
+                    }
+                    world[pi] = (wv, wn, wuv, keep.ToArray());
+                }
+                Debug.Log($"[MiG29] nose well: {dropped} skin triangles inside it dropped");
+            }
             var buckets = MiG29Cut.Split(world, hulls);
             // The skin you see breaks along torn edges (MiG29Parts.TornLabel); everything behind it (the lining, the structure, the
             // frame strips, the joints, the hitboxes) keeps to the straight joints, at a tenth of the triangles.
