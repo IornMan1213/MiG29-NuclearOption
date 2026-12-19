@@ -103,8 +103,16 @@ namespace MiG29Instruments
                     if (a < bestAngle) { bestAngle = a; best = t; }
                 }
                 slaved = best;
+                // the sight slaves one target, so the list holds that one only: re-selecting it (the game inserts, it does not move)
+                // piled copies into the list, a trigger press then fired one missile per copy, and the salvo collided just off the
+                // nose (user report and logs, 2026-12-19: 2 rounds per press with the sight on)
                 var list = ac.weaponManager.GetTargetList();
-                if (best != null && (list.Count == 0 || list[0] != best)) hud.SelectUnit(best);
+                if (best != null && !(list.Count == 1 && list[0] == best))
+                {
+                    foreach (var u in list.ToArray()) if (u != null) hud.DeSelectUnit(u);
+                    list.RemoveAll(u => u == null || u == best);
+                    hud.SelectUnit(best);
+                }
             }
             catch (Exception e) { MiG29InstrumentsPlugin.Log.LogError(e); enabled = false; }
         }

@@ -119,8 +119,15 @@ namespace MiG29Instruments
             holder.transform.SetParent(at, false);
             var fx = Instantiate(prefab, holder.transform);
             fx.transform.localPosition = Vector3.zero; fx.transform.localRotation = Quaternion.identity;
+            // the effect's light first, switched off for good: the render pipeline's light data requires it, so it cannot be destroyed
+            // (it stayed lit, a red-orange glow behind every MiG at all times: user screenshots, 2026-12-19)
+            foreach (var l in fx.GetComponentsInChildren<Light>(true))
+            {
+                l.intensity = 0f; l.enabled = false;
+                if (l.GetComponent<ParticleSystem>() == null) l.gameObject.SetActive(false);
+            }
             foreach (var c in fx.GetComponentsInChildren<Component>(true))
-                if (c is Light || c is AudioSource || (c is MonoBehaviour && !(c is ParticleSystem))) DestroyImmediate(c);
+                if (!(c is Light) && (c is AudioSource || (c is MonoBehaviour && !(c is ParticleSystem)))) DestroyImmediate(c);
             // the prefab (turbineFIre) is flames, sparks, smoke and a light: only the smoke stays
             foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>(true))
                 if (ps.gameObject != fx && ps.name.IndexOf("smoke", StringComparison.OrdinalIgnoreCase) < 0) ps.gameObject.SetActive(false);
@@ -179,6 +186,23 @@ namespace MiG29Instruments
             }
         }
 
+        bool Afterburner()
+        {
+            if (Time.time >= nextAb)
+            {
+                nextAb = Time.time + 0.2f;
+                if (cockpit == null && ac.cockpit != null) cockpit = ((Component)ac.cockpit).GetComponentInChildren<Cockpit>(true);
+                var engines = cockpit != null ? cockpit.GetEngineStates() : null;
+                float rpm = 0f;
+                if (engines != null) foreach (var e in engines) rpm = Mathf.Max(rpm, e.GetRPMRatio());
+                var inputs = ac.GetInputs();
+                abOn = !ac.disabled && rpm > 0.6f && inputs != null && inputs.throttle > 0.9f;
+            }
+            return abOn;
+        }
+        bool abOn;
+        float nextAb;
+
         void Diamonds()
         {
             float height = ac.transform.position.y - Datum.LocalSeaY;
@@ -186,11 +210,14 @@ namespace MiG29Instruments
             foreach (var p in plumes)
             {
                 if (p.flame == null) continue;
-                bool on = k > 0f && p.flame.enabled && p.flame.isVisible;
+                // only in afterburner with the engines turning: the flame renderer stays enabled with a little brightness at idle and
+                // with the engines off, and the discs glowed pink behind the parked jet (user screenshots, 2026-12-19)
+                bool on = k > 0f && p.flame.enabled && p.flame.isVisible && Afterburner();
                 float bright = 0f, temp = 0f;
+                Material m = null;
                 if (on)
                 {
-                    var m = p.flame.material;
+                    m = p.flame.material;
                     if (m.HasProperty(BrightnessId)) bright = m.GetFloat(BrightnessId);
                     if (m.HasProperty(TemperatureId)) temp = m.GetFloat(TemperatureId);
                     on = bright > 0.01f;
@@ -202,6 +229,7 @@ namespace MiG29Instruments
                     d.enabled = on;
                     if (!on) continue;
                     var dm = d.sharedMaterial;
+                    dm.CopyPropertiesFromMaterial(m);   // the flame's live look, then dimmed
                     float fade = 1f - i * 0.18f;
                     if (dm.HasProperty(BrightnessId)) dm.SetFloat(BrightnessId, bright * 0.35f * k * fade);
                     if (dm.HasProperty(TemperatureId)) dm.SetFloat(TemperatureId, temp * 1.2f);

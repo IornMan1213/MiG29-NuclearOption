@@ -971,6 +971,8 @@ namespace MiG29Tools
             // edge to the windscreen): the windscreen frame and sills fell to the front fuselage in the hull cut, and their hull, a few
             // cm in from the skin, showed in the cockpit view as a streaky arch under the bow and slabs along the sills (user
             // screenshot, SMT 0.2.0); the game hides only the cockpit part's skin there. The cockpit tub closes that space anyway.
+            // no lining under the louvre slats: their recess is the inside there
+            bool InLouvre(Vector3 p) { var q = p - ModelOffset; float ax = Mathf.Abs(q.x); return ax > LouvreInner - 0.02f && ax < LouvreOuter + 0.02f && q.y > 0.1f && p.z < LouvreZ(0) + 0.02f && p.z > LouvreZ(LouvreBays) - 0.02f; }
             bool InCockpit(Vector3 p) { var q = p - ModelOffset; return Mathf.Abs(q.x) < 0.46f && q.y > 0.30f && q.y < 1.45f && q.z > 5.62f && q.z < 7.95f; }
             float Depth(Vector3 p, Vector3 dir) => Physics.Raycast(p + dir * 0.003f, dir, out var hit, 3f, 1 << 31, QueryTriggerInteraction.Ignore) ? hit.distance + 0.003f : -1f;   // -1: no far side
             // outside the airframe: skin just above the point and nothing below it, or the reverse
@@ -1006,6 +1008,29 @@ namespace MiG29Tools
             // which part is across each torn edge (the exact twins; the rest are matched by the shards' nearest edge)
             var across = new Dictionary<((int, int, int), (int, int, int)), List<int>>();
             foreach (var kv in skinCuts) foreach (var e in kv.Value) { if (!across.TryGetValue(e, out var l)) across[e] = l = new List<int>(); l.Add(kv.Key); }
+            // the overwing louvres' bays cut out of the top skin of whichever parts reach into them (the LERX, and the torn edges of the
+            // parts beside it), into slats per side (Louvres)
+            var louvreBaysL = new List<List<MiG29Cut.Vtx>>[LouvreBays]; var louvreBaysR = new List<List<MiG29Cut.Vtx>>[LouvreBays];
+            for (int i = 0; i < LouvreBays; i++) { louvreBaysL[i] = new List<List<MiG29Cut.Vtx>>(); louvreBaysR[i] = new List<List<MiG29Cut.Vtx>>(); }
+            var louvreSkin = new Dictionary<int, MiG29Cut.Bucket>(); var louvreLod = new Dictionary<int, MiG29Cut.Bucket>();
+            foreach (var kv in buckets)
+            {
+                if (!skins.TryGetValue(kv.Key, out var sk)) sk = kv.Value;
+                foreach (var sd in new[] { -1f, 1f })
+                {
+                    var got = new List<List<MiG29Cut.Vtx>>[LouvreBays];
+                    var cut = CutLouvres(sk, sd, got);
+                    if (got.Any(g => g.Count > 0))
+                    {
+                        sk = cut; louvreSkin[kv.Key] = cut;
+                        for (int i = 0; i < LouvreBays; i++) (sd < 0 ? louvreBaysL : louvreBaysR)[i].AddRange(got[i]);
+                        Debug.Log($"[MiG29] louvres {(sd < 0 ? "L" : "R")}: {got.Sum(g => g.Count)} pieces from {parts[kv.Key].name}");
+                    }
+                    var lodSrc = louvreLod.TryGetValue(kv.Key, out var l0) ? l0 : kv.Value;
+                    var lodCut = CutLouvres(lodSrc, sd, null);
+                    if (lodCut.t.Count != lodSrc.t.Count || lodCut.v.Count != lodSrc.v.Count) louvreLod[kv.Key] = lodCut;
+                }
+            }
             int skinTris = 0;
             int shardCount = 0;
             foreach (var kv in buckets)
@@ -1016,6 +1041,11 @@ namespace MiG29Tools
                 // patch number + 1, y: FxAnchors.PartCode of the part across the break); the plugin cuts the patches out of the mesh and
                 // throws them off when that part breaks (FxAnchors.Shred), so the break shreds instead of parting cleanly
                 if (!skins.TryGetValue(kv.Key, out var sb)) { Debug.LogWarning($"[MiG29] {part.name}: no torn skin, the straight one instead"); sb = b; }
+                // the overwing louvres: their bays' skin is out of every part (cut before this loop); the slats hang on the LERX
+                if (louvreSkin.TryGetValue(kv.Key, out var cutSkin)) sb = cutSkin;
+                var lodB = louvreLod.TryGetValue(kv.Key, out var cutLod) ? cutLod : b;
+                if (part.name == "lerx_L" || part.name == "lerx_R")
+                    Louvres(tr, part.name == "lerx_L" ? -1f : 1f, part.name == "lerx_L" ? louvreBaysL : louvreBaysR, mat, ductMat);
                 var (mainT, shards) = Shards(sb, skinCuts.TryGetValue(kv.Key, out var sc) ? sc : new HashSet<((int, int, int), (int, int, int))>(), across, kv.Key, k => parts[k].name);
                 var map = new Dictionary<(int, int), int>(); var sv = new List<Vector3>(); var sn = new List<Vector3>(); var suv = new List<Vector2>(); var s3 = new List<Vector2>(); var st = new List<int>();
                 void Tri(List<int> tris, int at, int id, int code)
@@ -1037,9 +1067,9 @@ namespace MiG29Tools
                 var r = AddMeshObject("MiG29_skin_" + part.name, tr, m, mat);
                 AddDamageRenderer(tr, r);
                 // beyond close range the straight split (MiG29Lod)
-                var lm = new Mesh { name = "MiG29_lodpart_" + part.name, indexFormat = b.v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-                lm.SetVertices(b.v.Select(v => tr.InverseTransformPoint(v)).ToList()); lm.SetNormals(b.n.Select(v => tr.InverseTransformDirection(v)).ToList());
-                lm.SetUVs(0, b.uv); lm.SetTriangles(b.t, 0); lm.RecalculateBounds(); lm.RecalculateTangents();
+                var lm = new Mesh { name = "MiG29_lodpart_" + part.name, indexFormat = lodB.v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+                lm.SetVertices(lodB.v.Select(v => tr.InverseTransformPoint(v)).ToList()); lm.SetNormals(lodB.n.Select(v => tr.InverseTransformDirection(v)).ToList());
+                lm.SetUVs(0, lodB.uv); lm.SetTriangles(lodB.t, 0); lm.RecalculateBounds(); lm.RecalculateTangents();
                 AddDamageRenderer(tr, AddMeshObject("MiG29_lodskin_" + part.name, tr, CreateOrReplace(lm, $"{ModDir}/meshes/{lm.name}.asset"), mat));
 
                 // Fire, fireballs, fuel leaks and break-up effects spawn at the part's own transform: the KR-67's pivots, up to 2 m
@@ -1066,7 +1096,7 @@ namespace MiG29Tools
                 // the inside behind the skin (stock structure; honeycomb in the radome, at the stock tints and texel densities); not
                 // a damage renderer: the damage shader would punch the airframe's burn mask through it too
                 bool radome = part.name == "radome";
-                var (iv, inr, iuv, icol, it) = MiG29Cut.Interior(b, radome ? 0.61f : 0.46f, radome ? new Color32(0x81, 0x56, 0x43, 255) : new Color32(0x57, 0x57, 0x57, 255), Depth, InCockpit,
+                var (iv, inr, iuv, icol, it) = MiG29Cut.Interior(b, radome ? 0.61f : 0.46f, radome ? new Color32(0x81, 0x56, 0x43, 255) : new Color32(0x57, 0x57, 0x57, 255), Depth, p => InCockpit(p) || InLouvre(p),
                     p => { bool o = Outside(p); if (o) outsideDropped++; else if (InDuct(p)) { ductDropped++; o = true; } return o; }, cuts[kv.Key]);
                 MiG29Cut.Dump("inner_" + part.name, iv, it);
                 AddMeshObject("MiG29_inner_" + part.name, tr, PartMesh("MiG29_inner_" + part.name, tr, iv, inr, iuv, icol, it), radome ? honeyMat : structMat);
@@ -1119,6 +1149,199 @@ namespace MiG29Tools
         const float ShardReach = 0.35f, ShardSize = 0.28f, ShardMin = 0.006f;
         // a part's name as a number a float holds exactly (FNV-1a, 20 bits); the plugin's FxAnchors.PartCode is the same
         static int PartCode(string name) { uint h = 2166136261; foreach (char c in name) { h ^= c; h *= 16777619; } return (int)(h & 0xFFFFF); }
+        // The 9.12's overwing louvres (MiG frame): five bays across each LERX top over the louvre panel painted in the skin texture,
+        // from x 0.52 to 1.08 out and z 5.20 back in 0.252 m steps. On the real jet the engines breathe through them while the intake
+        // doors are shut. Each bay's skin is cut out of the LERX into a slat of its own, hinged on its front edge, with the skin's own
+        // texture: shut, it is the skin, and it opens onto a dark recess. Runtime-made slats laid over the skin clipped through it
+        // whenever they were not fully open (user screenshots, 2026-12-19). The plugin (LouvreDriver) turns them.
+        const int LouvreBays = 5;
+        const float LouvreInner = 0.52f, LouvreOuter = 1.08f, LouvreFront = 5.20f, LouvreBay = 0.252f, LouvreDepth = 0.19f;
+
+        static float LouvreZ(int i) => LouvreFront - LouvreBay * i + ModelOffset.z;   // bay i spans LouvreZ(i + 1)..LouvreZ(i)
+
+        // the bucket without the louvre bays' top skin; that skin, cut on the bay lines, into `bays` (when given)
+        static MiG29Cut.Bucket CutLouvres(MiG29Cut.Bucket src, float side, List<List<MiG29Cut.Vtx>>[] bays)
+        {
+            float x0 = Mathf.Min(side * LouvreInner, side * LouvreOuter), x1 = Mathf.Max(side * LouvreInner, side * LouvreOuter);
+            float zLo = LouvreZ(LouvreBays), zHi = LouvreZ(0);
+            var planes = new List<(Vector3 n, float d)> { (Vector3.right, x0), (Vector3.right, x1) };
+            for (int i = 0; i <= LouvreBays; i++) planes.Add((Vector3.forward, LouvreZ(i)));
+            if (bays != null) for (int i = 0; i < LouvreBays; i++) bays[i] = new List<List<MiG29Cut.Vtx>>();
+            var dst = new MiG29Cut.Bucket();
+            int moved = 0;
+            var cutPts = new Dictionary<(int, int, int), List<MiG29Cut.Vtx>>();   // new points on cut lines, by 5 cm cell
+            (int, int, int) Cell(Vector3 p) => (Mathf.FloorToInt(p.x / 0.05f), Mathf.FloorToInt(p.y / 0.05f), Mathf.FloorToInt(p.z / 0.05f));
+            var kept = new List<(List<MiG29Cut.Vtx> poly, bool seam, bool touched)>();
+            var slatPolys = new List<(int bay, List<MiG29Cut.Vtx> poly)>();
+            void Keep(List<MiG29Cut.Vtx> poly, bool seam) => kept.Add((poly, seam, false));
+            void OnCut(MiG29Cut.Vtx x) { var c = Cell(x.p); if (!cutPts.TryGetValue(c, out var l)) cutPts[c] = l = new List<MiG29Cut.Vtx>(); l.Add(x); }
+            for (int i = 0; i + 2 < src.t.Count; i += 3)
+            {
+                var poly = new List<MiG29Cut.Vtx>();
+                for (int c = 0; c < 3; c++) { int j = src.t[i + c]; poly.Add(new MiG29Cut.Vtx { p = src.v[j], n = src.n[j], uv = src.uv[j] }); }
+                bool seam = src.seam.Count > i / 3 && src.seam[i / 3];
+                float minX = poly.Min(q => q.p.x), maxX = poly.Max(q => q.p.x), minZ = poly.Min(q => q.p.z), maxZ = poly.Max(q => q.p.z);
+                var nrm = (poly[0].n + poly[1].n + poly[2].n).normalized;
+                if (maxX <= x0 || minX >= x1 || maxZ <= zLo || minZ >= zHi || nrm.y < -0.2f || poly.Max(q => q.p.y) - ModelOffset.y < 0.08f) { Keep(poly, seam); continue; }   // the top skin: anything up at the LERX's level (MiG frame y > 0.08), whichever way it faces
+                var pieces = new List<List<MiG29Cut.Vtx>> { poly };
+                foreach (var (pn, pd) in planes)
+                {
+                    var next = new List<List<MiG29Cut.Vtx>>();
+                    foreach (var pc in pieces) SplitPoly(pc, pn, pd, next, OnCut);
+                    pieces = next;
+                }
+                foreach (var pc in pieces)
+                {
+                    var ctr = Vector3.zero; foreach (var q in pc) ctr += q.p; ctr /= pc.Count;
+                    if (ctr.x > x0 && ctr.x < x1 && ctr.z > zLo && ctr.z < zHi)
+                    {
+                        moved++;
+                        int bay = Mathf.Clamp(Mathf.FloorToInt((zHi - ctr.z) / LouvreBay), 0, LouvreBays - 1);
+                        slatPolys.Add((bay, pc));
+                    }
+                    else Keep(pc, true);
+                }
+            }
+            // T-junctions: a cut point on the edge of a triangle that was not cut (the plane missed it, or it lay outside the bays)
+            // goes into that edge, or the edge shows a hairline crack onto the dark recess (in-game shots, 2026-12-19)
+            List<MiG29Cut.Vtx> Refine(List<MiG29Cut.Vtx> poly)
+            {
+                var res = new List<MiG29Cut.Vtx>();
+                for (int k = 0; k < poly.Count; k++)
+                {
+                    var a = poly[k]; var b2 = poly[(k + 1) % poly.Count];
+                    res.Add(a);
+                    var ab = b2.p - a.p; float len2 = ab.sqrMagnitude;
+                    if (len2 < 1e-10f) continue;
+                    var on = new List<(float t, MiG29Cut.Vtx x)>();
+                    var c0 = Cell(Vector3.Min(a.p, b2.p)); var c1 = Cell(Vector3.Max(a.p, b2.p));
+                    if ((c1.Item1 - c0.Item1 + 1) * (c1.Item2 - c0.Item2 + 1) * (c1.Item3 - c0.Item3 + 1) > 4000) continue;
+                    for (int cx = c0.Item1; cx <= c1.Item1; cx++) for (int cy = c0.Item2; cy <= c1.Item2; cy++) for (int cz = c0.Item3; cz <= c1.Item3; cz++)
+                        if (cutPts.TryGetValue((cx, cy, cz), out var l))
+                            foreach (var q in l)
+                            {
+                                float t = Vector3.Dot(q.p - a.p, ab) / len2;
+                                if (t <= 1e-4f || t >= 1f - 1e-4f) continue;
+                                if ((a.p + ab * t - q.p).sqrMagnitude > 1e-9f) continue;
+                                var x = new MiG29Cut.Vtx { p = q.p, n = Vector3.Lerp(a.n, b2.n, t).normalized, uv = Vector2.Lerp(a.uv, b2.uv, t) };
+                                on.Add((t, x));
+                            }
+                    foreach (var o in on.OrderBy(o => o.t)) if ((o.x.p - res[res.Count - 1].p).sqrMagnitude > 1e-12f) res.Add(o.x);
+                }
+                return res;
+            }
+            void Emit(List<MiG29Cut.Vtx> poly, bool seam)
+            {
+                // a fan from the polygon's centre point, so points added along an edge never leave sliver triangles behind
+                if (poly.Count == 3) { dst.t.Add(dst.Index(poly[0])); dst.t.Add(dst.Index(poly[1])); dst.t.Add(dst.Index(poly[2])); dst.seam.Add(seam); return; }
+                var c = new MiG29Cut.Vtx { p = Vector3.zero, n = Vector3.zero, uv = Vector2.zero };
+                foreach (var q in poly) { c.p += q.p; c.n += q.n; c.uv += q.uv; }
+                c.p /= poly.Count; c.n = c.n.normalized; c.uv /= poly.Count;
+                for (int k = 0; k < poly.Count; k++) { dst.t.Add(dst.Index(c)); dst.t.Add(dst.Index(poly[k])); dst.t.Add(dst.Index(poly[(k + 1) % poly.Count])); dst.seam.Add(seam); }
+            }
+            foreach (var (poly, seam, _) in kept) Emit(cutPts.Count > 0 ? Refine(poly) : poly, seam);
+            if (bays != null) foreach (var (bay, poly) in slatPolys) bays[bay].Add(Refine(poly));
+            return dst;
+        }
+
+        // a convex polygon split by the plane n.p = d into the pieces on each side; a cut point is the same whichever side computes it
+        static void SplitPoly(List<MiG29Cut.Vtx> poly, Vector3 n, float d, List<List<MiG29Cut.Vtx>> outList, Action<MiG29Cut.Vtx> onCut = null)
+        {
+            var neg = new List<MiG29Cut.Vtx>(); var pos = new List<MiG29Cut.Vtx>();
+            for (int i = 0; i < poly.Count; i++)
+            {
+                var p = poly[i]; var q = poly[(i + 1) % poly.Count];
+                float dp = Vector3.Dot(n, p.p) - d, dq = Vector3.Dot(n, q.p) - d;
+                if (dp <= 0) neg.Add(p);
+                if (dp >= 0) pos.Add(p);
+                if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0))
+                {
+                    MiG29Cut.Vtx a = p, b2 = q;
+                    if (q.p.x < p.p.x || (q.p.x == p.p.x && (q.p.y < p.p.y || (q.p.y == p.p.y && q.p.z < p.p.z)))) { a = q; b2 = p; }
+                    float da = Vector3.Dot(n, a.p) - d, db = Vector3.Dot(n, b2.p) - d, f = da / (da - db);
+                    var x = new MiG29Cut.Vtx { p = Vector3.Lerp(a.p, b2.p, f), n = Vector3.Lerp(a.n, b2.n, f).normalized, uv = Vector2.Lerp(a.uv, b2.uv, f) };
+                    neg.Add(x); pos.Add(x); onCut?.Invoke(x);
+                }
+            }
+            if (neg.Count >= 3) outList.Add(neg);
+            if (pos.Count >= 3) outList.Add(pos);
+        }
+
+        // Per bay: a hinge on the bay's front edge (MiG29_louvre_L0.. under the LERX part; local x along the hinge, y out of the skin,
+        // z forward), its slat (the cut skin, a damage renderer like the rest of the skin) with a dark underside, and a fixed recess
+        // LouvreDepth deep under it in the duct's dark grey, which the slat covers when shut.
+        static void Louvres(Transform part, float side, List<List<MiG29Cut.Vtx>>[] bays, Material skin, Material duct)
+        {
+            var dark = new Vector2(0.5f, 0.9f);
+            var rv = new List<Vector3>(); var rn = new List<Vector3>(); var ruv = new List<Vector2>(); var rt = new List<int>();
+            void RQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 inward)
+            {
+                var nn = Vector3.Cross(b - a, c - a).normalized;
+                if (Vector3.Dot(nn, inward) < 0f) { var s = b; b = d; d = s; nn = -nn; }
+                int o = rv.Count; rv.AddRange(new[] { a, b, c, d }); rn.AddRange(new[] { nn, nn, nn, nn }); ruv.AddRange(new[] { dark, dark, dark, dark });
+                rt.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+            }
+            float xIn = side * LouvreInner, xOut = side * LouvreOuter;
+            for (int i = 0; i < LouvreBays; i++)
+            {
+                var pcs = bays[i];
+                if (pcs.Count == 0) { Debug.LogWarning($"[MiG29] louvre bay {i}: no skin"); continue; }
+                // the skin's height along the bay's four edges, from the pieces' points (nearest point to each corner)
+                var pts = pcs.SelectMany(pc => pc).ToList();
+                // a corner: of the points on that edge line (z), the one nearest the bay's side (x); the hinge runs along the real front edge
+                Vector3 Corner(float x, float z)
+                {
+                    var line = pts.Where(q => Mathf.Abs(q.p.z - z) < 0.002f).ToList();
+                    if (line.Count == 0) line = pts;
+                    return line.OrderBy(q => (q.p.x - x) * (q.p.x - x) + (q.p.z - z) * (q.p.z - z)).First().p;
+                }
+                float zf = LouvreZ(i), zb = LouvreZ(i + 1);
+                Vector3 fi = Corner(xIn, zf), fo = Corner(xOut, zf), bi = Corner(xIn, zb), bo = Corner(xOut, zb);
+                var up = Vector3.zero; foreach (var q in pts) up += q.n; up.Normalize();
+                var across = (fo - fi).normalized; if (side < 0) across = -across;   // local x: +x in the MiG frame on both sides
+                var fwd = Vector3.Cross(across, up).normalized; if (fwd.z < 0f) fwd = -fwd;
+                up = Vector3.Cross(fwd, across).normalized;
+                var hinge = new GameObject($"MiG29_louvre_{(side < 0 ? "L" : "R")}{i}").transform;
+                hinge.SetParent(part, false);
+                hinge.SetPositionAndRotation((fi + fo) / 2f, Quaternion.LookRotation(fwd, up));
+                var ls = part.lossyScale; hinge.localScale = new Vector3(1f / ls.x, 1f / ls.y, 1f / ls.z);
+                var slat = new GameObject("slat").transform; slat.SetParent(hinge, false);
+                var fv = new List<Vector3>(); var fn = new List<Vector3>(); var fuv = new List<Vector2>(); var ft = new List<int>();
+                var bv = new List<Vector3>(); var bn = new List<Vector3>(); var buv = new List<Vector2>(); var bt = new List<int>();
+                foreach (var pc in pcs)
+                {
+                    int o = fv.Count;
+                    foreach (var q in pc)
+                    {
+                        fv.Add(hinge.InverseTransformPoint(q.p)); fn.Add(hinge.InverseTransformDirection(q.n).normalized); fuv.Add(q.uv);
+                        bv.Add(hinge.InverseTransformPoint(q.p) - Vector3.up * 0.004f); bn.Add(-hinge.InverseTransformDirection(q.n).normalized); buv.Add(dark);
+                    }
+                    for (int k = 1; k + 1 < pc.Count; k++) { ft.AddRange(new[] { o, o + k, o + k + 1 }); bt.AddRange(new[] { o, o + k + 1, o + k }); }
+                }
+                Mesh Make(string name, List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> t)
+                {
+                    var m = new Mesh { name = name }; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+                    m.RecalculateBounds(); m.RecalculateTangents();
+                    return CreateOrReplace(m, $"{ModDir}/meshes/{name}.asset");
+                }
+                string id = (side < 0 ? "L" : "R") + i;
+                var fr = AddMeshObject("MiG29_louvre_skin", slat, Make("MiG29_louvre_" + id, fv, fn, fuv, ft), skin);
+                AddDamageRenderer(part, fr);
+                AddMeshObject("MiG29_louvre_back", slat, Make("MiG29_louvre_back_" + id, bv, bn, buv, bt), duct);
+                // the recess: the bay's outline at the skin, walls down LouvreDepth and a floor, seen from above
+                var down = -up * LouvreDepth;
+                RQuad(fi + down, fo + down, bo + down, bi + down, up);                       // floor, facing up
+                RQuad(fi, fo, fo + down, fi + down, -fwd);                                    // front wall, facing back
+                RQuad(bi, bo, bo + down, bi + down, fwd);                                     // back wall, facing forward
+                RQuad(fi, bi, bi + down, fi + down, (fo - fi).normalized);                    // inner wall, facing out
+                RQuad(fo, bo, bo + down, fo + down, (fi - fo).normalized);                    // outer wall, facing in
+            }
+            var rm = new Mesh { name = "MiG29_louvre_recess_" + (side < 0 ? "L" : "R") };
+            rm.SetVertices(rv.Select(v => part.InverseTransformPoint(v)).ToList()); rm.SetNormals(rn.Select(v => part.InverseTransformDirection(v).normalized).ToList());
+            rm.SetUVs(0, ruv); rm.SetTriangles(rt, 0); rm.RecalculateBounds();
+            AddMeshObject(rm.name, part, CreateOrReplace(rm, $"{ModDir}/meshes/{rm.name}.asset"), duct);
+        }
+
         static (List<int> main, List<(string across, List<int> tris)> shards) Shards(MiG29Cut.Bucket b, HashSet<((int, int, int), (int, int, int))> cutEdges,
             Dictionary<((int, int, int), (int, int, int)), List<int>> across, int self, Func<int, string> partName)
         {

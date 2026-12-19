@@ -12,18 +12,31 @@ namespace MiG29Instruments
     {
         static readonly Vector3 ModelOffset = new Vector3(0f, -0.44f, -2.655f);   // MiG frame -> aircraft frame
         static readonly Vector2 Red = new Vector2(0.375f, 0.625f), Canvas = new Vector2(0.125f, 0.625f), Metal = new Vector2(0.875f, 0.625f);
-        // the left intake's lip, every fourth point of the duct liner's front ring (MiG frame; intake_duct.json): raked, low edge forward
+        // the left intake's lip, all 64 points of the duct liner's front ring (MiG frame; intake_duct.json): raked, top edge forward
         static readonly float[] Lip =
         {
-            -0.433f,-0.571f,4.560f, -0.409f,-0.444f,4.780f, -0.386f,-0.241f,5.120f, -0.571f,-0.220f,5.140f, -0.717f,-0.200f,5.180f,
-            -0.881f,-0.175f,5.220f, -0.937f,-0.351f,4.920f, -0.954f,-0.473f,4.720f, -0.970f,-0.571f,4.560f, -0.992f,-0.685f,4.360f,
-            -0.978f,-0.833f,4.120f, -0.831f,-0.848f,4.120f, -0.717f,-0.861f,4.120f, -0.590f,-0.878f,4.120f, -0.475f,-0.813f,4.160f,
-            -0.453f,-0.681f,4.380f,
+            -0.433f, -0.571f, 4.560f, -0.428f, -0.543f, 4.600f, -0.422f, -0.513f, 4.660f, -0.416f, -0.480f, 4.720f, -0.409f, -0.444f, 4.780f,
+            -0.400f, -0.402f, 4.840f, -0.391f, -0.354f, 4.920f, -0.379f, -0.294f, 5.020f, -0.386f, -0.241f, 5.120f, -0.441f, -0.235f, 5.120f,
+            -0.488f, -0.229f, 5.140f, -0.531f, -0.224f, 5.140f, -0.571f, -0.220f, 5.140f, -0.608f, -0.214f, 5.160f, -0.645f, -0.210f, 5.160f,
+            -0.680f, -0.204f, 5.180f, -0.717f, -0.200f, 5.180f, -0.754f, -0.195f, 5.180f, -0.793f, -0.189f, 5.200f, -0.834f, -0.183f, 5.200f,
+            -0.881f, -0.175f, 5.220f, -0.914f, -0.202f, 5.180f, -0.923f, -0.263f, 5.080f, -0.930f, -0.311f, 5.000f, -0.937f, -0.351f, 4.920f,
+            -0.942f, -0.386f, 4.860f, -0.946f, -0.418f, 4.820f, -0.951f, -0.446f, 4.760f, -0.954f, -0.473f, 4.720f, -0.958f, -0.498f, 4.680f,
+            -0.962f, -0.523f, 4.640f, -0.966f, -0.547f, 4.600f, -0.970f, -0.571f, 4.560f, -0.974f, -0.597f, 4.520f, -0.981f, -0.624f, 4.460f,
+            -0.985f, -0.653f, 4.420f, -0.992f, -0.685f, 4.360f, -0.999f, -0.722f, 4.300f, -1.008f, -0.766f, 4.220f, -1.017f, -0.818f, 4.140f,
+            -0.978f, -0.833f, 4.120f, -0.935f, -0.837f, 4.120f, -0.897f, -0.841f, 4.120f, -0.862f, -0.844f, 4.120f, -0.831f, -0.848f, 4.120f,
+            -0.801f, -0.851f, 4.120f, -0.773f, -0.854f, 4.120f, -0.745f, -0.857f, 4.120f, -0.717f, -0.861f, 4.120f, -0.688f, -0.865f, 4.120f,
+            -0.657f, -0.869f, 4.120f, -0.625f, -0.873f, 4.120f, -0.590f, -0.878f, 4.120f, -0.550f, -0.884f, 4.120f, -0.504f, -0.890f, 4.120f,
+            -0.481f, -0.858f, 4.180f, -0.475f, -0.813f, 4.160f, -0.468f, -0.775f, 4.220f, -0.463f, -0.741f, 4.280f, -0.457f, -0.710f, 4.320f,
+            -0.453f, -0.681f, 4.380f, -0.448f, -0.653f, 4.420f, -0.443f, -0.626f, 4.460f, -0.438f, -0.599f, 4.520f,
         };
         static readonly Vector3 NozzleExit = new Vector3(0.9f, -0.295f, -3.72f);   // nozzles.json axis end (left: x negated)
         const float NozzleR = 0.44f;
-        static readonly Vector3 SillTop = new Vector3(-0.52f, 0.44f, 6.30f);         // the left cockpit sill, where the ladder hooks (ray cast on the body mesh)
-        const float LadderOut = 0.75f;                                                 // its foot this far further out than the hook
+        // The boarding ladder, from the body's own sections (mig29_mesh.json) at z 6.9 to 7.3: the fuselage below the sill bulges out
+        // to x -0.68 at the chine (y 0.45) and to -0.76 below it (y 0), so the rails rest just outside the chine and hook arms reach up
+        // over the sill, as on the real ladder; a straight ladder from the sill ran through the side (user screenshot, 2026-12-19)
+        static readonly Vector3 SillTop = new Vector3(-0.44f, 0.97f, 7.10f);         // where the hooks go over the cockpit sill
+        static readonly Vector3 RailTop = new Vector3(-0.80f, 0.62f, 7.10f);         // the rails' top, resting outside the chine
+        const float FootOut = 0.55f;                                                   // the foot this much further out than the rail top
 
         Aircraft ac;
         readonly List<GameObject> pieces = new List<GameObject>();
@@ -68,18 +81,27 @@ namespace MiG29Instruments
             {
                 string s = side < 0 ? "L" : "R";
                 Vector3 M(Vector3 v) => new Vector3(side < 0 ? v.x : -v.x, v.y, v.z);
-                // intake cover: a plug just inside the raked lip, and its streamer from the lowest point
+                // intake cover: a plug that fills the mouth just inside the lip, all the way round, its face 3 cm behind the lip and
+                // a 12 cm sleeve into the duct; the old one followed every fourth lip point and missed the corners (user screenshot)
                 var lip = new List<Vector3>();
                 for (int i = 0; i + 2 < Lip.Length; i += 3) lip.Add(M(new Vector3(Lip[i], Lip[i + 1], Lip[i + 2])));
                 var b = new MeshBuilder();
                 var c = Vector3.zero; foreach (var p in lip) c += p; c /= lip.Count;
-                for (int i = 0; i < lip.Count; i++)
+                var face = new List<Vector3>();
+                foreach (var p in lip)
                 {
-                    Vector3 a = Vector3.Lerp(c, lip[i], 0.97f) + Vector3.back * 0.04f, d = Vector3.Lerp(c, lip[(i + 1) % lip.Count], 0.97f) + Vector3.back * 0.04f;
-                    b.Tri2(c + Vector3.back * 0.06f, a, d, Red);
+                    var inPlane = new Vector3(c.x - p.x, c.y - p.y, 0f);
+                    face.Add(p + inPlane.normalized * Mathf.Min(0.012f, inPlane.magnitude * 0.5f) + Vector3.back * 0.03f);
                 }
-                var low = lip[0]; foreach (var p in lip) if (p.y < low.y) low = p;
-                Streamer(b, Vector3.Lerp(c, low, 0.9f) + Vector3.forward * 0.02f);
+                var fc = Vector3.zero; foreach (var p in face) fc += p; fc /= face.Count;
+                for (int i = 0; i < face.Count; i++)
+                {
+                    Vector3 a0 = face[i], a1 = face[(i + 1) % face.Count];
+                    b.Tri2(fc, a0, a1, Red);
+                    b.Quad2(a0, a1, a1 + Vector3.back * 0.12f, a0 + Vector3.back * 0.12f, Red);
+                }
+                var low = face[0]; foreach (var p in face) if (p.y < low.y) low = p;
+                Streamer(b, Vector3.Lerp(fc, low, 0.92f) + Vector3.forward * 0.01f);
                 Piece(b, "intake_" + s, "MiG29_cover_intake_" + s);
 
                 // nozzle cover: a canvas disc over the exit with a short skirt into the nozzle, and its streamer
@@ -110,24 +132,29 @@ namespace MiG29Instruments
         // the boarding ladder: hooked on the left sill, its foot on the ground (found by a ray), two rails and rungs every 28 cm
         void Ladder()
         {
-            var top = SillTop;
-            var footGuess = ac.transform.TransformPoint(top + new Vector3(-LadderOut, 0f, 0f) + ModelOffset);
+            var rail = RailTop;
+            var footGuess = ac.transform.TransformPoint(rail + new Vector3(-FootOut, -2.4f, 0f) + ModelOffset + Vector3.up * 2.4f);
             if (!Physics.Raycast(footGuess, Vector3.down, out var hit, 6f, PhysicsLayers.StaticsMask)) return;
             var foot = ac.transform.InverseTransformPoint(hit.point) - ModelOffset;
+            foot.x = rail.x - FootOut; foot.z = rail.z;
             var b = new MeshBuilder();
-            var up = (top - foot).normalized;
+            var up = (rail - foot).normalized;
             var across = Vector3.forward * 0.2f;   // rails 40 cm apart along the fuselage
             foreach (var sgn in new[] { -1f, 1f })
-                Bar(b, foot + across * sgn, top + across * sgn + Vector3.up * 0.08f, 0.02f, Metal);
-            float len = (top - foot).magnitude;
-            for (float d = 0.25f; d < len - 0.1f; d += 0.28f)
+            {
+                Bar(b, foot + across * sgn, rail + across * sgn, 0.02f, Metal);
+                // hook arm: from the rail top up over the sill, then down 6 cm inside it
+                var sill = new Vector3(SillTop.x, SillTop.y, rail.z) + across * sgn;
+                Bar(b, rail + across * sgn, sill, 0.015f, Metal);
+                Bar(b, sill, sill + new Vector3(0.06f, -0.06f, 0f), 0.015f, Metal);
+            }
+            float len = (rail - foot).magnitude;
+            for (float d = 0.25f; d < len - 0.05f; d += 0.28f)
             {
                 var p = foot + up * d;
                 Bar(b, p - across, p + across, 0.015f, Metal);
             }
-            // hooks over the sill
-            Bar(b, top + Vector3.up * 0.08f - across, top + Vector3.up * 0.08f + Vector3.right * 0.12f - across, 0.015f, Metal);
-            Bar(b, top + Vector3.up * 0.08f + across, top + Vector3.up * 0.08f + Vector3.right * 0.12f + across, 0.015f, Metal);
+            Bar(b, rail - across, rail + across, 0.015f, Metal);
             Piece(b, "cockpit_section", "MiG29_ladder");
         }
 
