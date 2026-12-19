@@ -21,6 +21,8 @@ on 0.35, and this one does not work on 0.34.
 - **Terrain warning.** The spoken "terrain" warning works.
 - **The gun no longer goes with the nose cone.** It sat in the cockpit section but was attached to the nose cone, so losing only the
   nose cone stopped it firing.
+- **A clean nose gear well.** The model's own well walls sat on the bay walls added later, and the two flickered over each
+  other: patches of the paint scheme over the bay panels. The old walls are gone.
 
 ## 0.9.5 (Update 9.5)
 **A MiG-29 damage model.** The MiG now takes damage and breaks apart as a MiG-29, not as a reskinned KR-67.
