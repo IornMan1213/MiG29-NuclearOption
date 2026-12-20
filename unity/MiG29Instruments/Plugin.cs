@@ -99,7 +99,7 @@ namespace MiG29Instruments
                 new BepInEx.Configuration.ConfigDescription("Longest time the limiters stay off after the Cobra key (they come back sooner once the nose is down again or the jet is too slow)", new BepInEx.Configuration.AcceptableValueRange<float>(1f, 10f)));
             CobraSound = Config.Bind("Flight", "Cobra sound", true, "A short tone when the limiters go off and when they come back on");
             R27RCue = Config.Bind("Weapons", "R-27R lock cue", true,
-                "While an R-27R you fired is guiding, a line under the crosshair says to hold the lock, with the time to impact; it says so when the lock is lost");
+                "While an R-27R you fired (or another semi-active missile, such as Taiga Arsenal's R-27ER) is guiding, a line under the crosshair says to hold the lock, with the time to impact; it says so when the lock is lost");
             FuelTimeReadout = Config.Bind("HUD", "Fuel time readout", true,
                 "Under the fuel gauge on the HUD: how long your fuel (internal and drop tanks) lasts at the present burn, in minutes and seconds");
             TankFuelReadout = Config.Bind("HUD", "Drop tank fuel readout", true,

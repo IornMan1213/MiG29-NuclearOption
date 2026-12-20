@@ -20,8 +20,12 @@ namespace MiG29Instruments
         static bool Prefix(SARHSeeker __instance)
         {
             var m = MissileOf(__instance);
-            if (m == null || !m.name.StartsWith("mig29_R27R")) return true;
-            R27RCue.Track(m, __instance);
+            if (m == null) return true;
+            // every semi-active missile the player's MiG fires gets the hold-the-lock cue (Taiga Arsenal's R-27ER too); only our own
+            // R-27R gets the no-target behaviour below
+            var hud = SceneSingleton<CombatHUD>.i;
+            if (hud != null && hud.aircraft != null && m.owner == hud.aircraft && Holes.IsMiG(hud.aircraft)) R27RCue.Track(m, __instance);
+            if (!m.name.StartsWith("mig29_R27R")) return true;
             if (TargetOf(__instance) != null) return true;
             if (!m.IsArmed() && m.timeSinceSpawn > ArmDelay) m.Arm();
             m.SetAimpoint(m.GlobalPosition() + m.transform.forward * 10000f, Vector3.zero);
@@ -34,12 +38,12 @@ namespace MiG29Instruments
     // under the crosshair says so with the time to impact; if the target drops out of your target list it says the lock is lost.
     public class R27RCue : MonoBehaviour
     {
-        class Shot { public Missile m; public SARHSeeker seeker; public float dist = -1f, time, tti = -1f; public bool lost; }
+        class Shot { public Missile m; public SARHSeeker seeker; public string label; public float dist = -1f, time, tti = -1f; public bool lost; }
 
         static readonly List<Shot> shots = new List<Shot>();
         static readonly HashSet<Missile> known = new HashSet<Missile>();
 
-        string text;
+        string text, lostName = "R-27R";
         float nextUpdate, lostUntil;
         // the cue's text, also shown on the 3D HUD by R27RCueApp (HudApps.cs); null when there is nothing to say
         internal static string Text { get; private set; }
@@ -47,7 +51,16 @@ namespace MiG29Instruments
 
         internal static void Track(Missile m, SARHSeeker seeker)
         {
-            if (known.Add(m)) { shots.Add(new Shot { m = m, seeker = seeker }); MiG29InstrumentsPlugin.Log.LogInfo($"R-27R cue: tracking {m.name}, target {(R27RNoTarget.TargetOf(seeker) != null ? R27RNoTarget.TargetOf(seeker).name : "none")}"); }
+            if (known.Add(m)) { shots.Add(new Shot { m = m, seeker = seeker, label = Label(m) }); MiG29InstrumentsPlugin.Log.LogInfo($"R-27R cue: tracking {m.name}, target {(R27RNoTarget.TargetOf(seeker) != null ? R27RNoTarget.TargetOf(seeker).name : "none")}"); }
+        }
+
+        // the missile's own designation for the cue (R-27R, Taiga's R-27ER), from its unit definition
+        static string Label(Missile m)
+        {
+            string n = m.definition != null ? m.definition.unitName : null;
+            if (string.IsNullOrEmpty(n)) return "R-27R";
+            int cut = n.IndexOfAny(new[] { ' ', '(' });
+            return cut > 0 ? n.Substring(0, cut) : n;
         }
 
         void Update()
@@ -62,7 +75,7 @@ namespace MiG29Instruments
             var player = hud != null ? hud.aircraft : null;
             if (player == null) return;
 
-            int guiding = 0; float nearest = -1f;
+            int guiding = 0; float nearest = -1f; string label = null;
             foreach (var s in shots)
             {
                 if (s.m.owner != player || s.lost) continue;
@@ -76,15 +89,15 @@ namespace MiG29Instruments
                 }
                 s.dist = d; s.time = now;
                 bool held = player.weaponManager != null && player.weaponManager.CheckIsTarget(target);
-                if (!held) { s.lost = true; lostUntil = Time.unscaledTime + 3f; continue; }
-                guiding++;
+                if (!held) { s.lost = true; lostUntil = Time.unscaledTime + 3f; lostName = s.label; continue; }
+                guiding++; label = label == null || label == s.label ? s.label : "SARH";
                 if (s.tti > 0f && (nearest < 0f || s.tti < nearest)) nearest = s.tti;
             }
             if (guiding > 0)
-                text = (guiding > 1 ? $"{guiding} x R-27R guiding: hold the lock" : "R-27R guiding: hold the lock") +
+                text = (guiding > 1 ? $"{guiding} x {label} guiding: hold the lock" : $"{label} guiding: hold the lock") +
                        (nearest > 0f ? $"  ({Mathf.CeilToInt(nearest)} s)" : "");
             else if (Time.unscaledTime < lostUntil)
-                text = "R-27R: lock lost";
+                text = $"{lostName}: lock lost";
             if ((text == null) != (was == null)) MiG29InstrumentsPlugin.Log.LogInfo($"R-27R cue: {(text ?? "off")}");
             Text = text;
         }
