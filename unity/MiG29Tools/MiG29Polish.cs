@@ -491,11 +491,16 @@ namespace MiG29Tools
             {
                 ("BDF Coastal 07", Livery("MiG29_livery_bdf_coastal", ImportColor("mig29_basecolor_bdf_coastal.png"), new Color32(150, 166, 182, 255))),
                 ("BDF Woodland 22", Livery("MiG29_livery_bdf_woodland", ImportColor("mig29_basecolor_bdf_woodland.png"), new Color32(92, 108, 66, 255))),
+                // worn versions (tools/livery_weather.py): frontline dirt, exhaust soot and gun gas
+                ("BDF Coastal 07 Worn", Livery("MiG29_livery_bdf_coastal_worn", ImportColor("mig29_basecolor_bdf_coastal_worn.png"), new Color32(150, 166, 182, 255))),
+                ("BDF Woodland 22 Worn", Livery("MiG29_livery_bdf_woodland_worn", ImportColor("mig29_basecolor_bdf_woodland_worn.png"), new Color32(92, 108, 66, 255))),
             };
             var palaOnly = new List<(string, string)>
             {
                 ("PALA Desert 315", Livery("MiG29_livery_pala_desert", ImportColor("mig29_basecolor_pala_desert.png"), new Color32(204, 180, 136, 255))),
                 ("PALA Night 513", Livery("MiG29_livery_pala_night", ImportColor("mig29_basecolor_pala_night.png"), new Color32(58, 58, 62, 255))),
+                ("PALA Desert 315 Worn", Livery("MiG29_livery_pala_desert_worn", ImportColor("mig29_basecolor_pala_desert_worn.png"), new Color32(204, 180, 136, 255))),
+                ("PALA Night 513 Worn", Livery("MiG29_livery_pala_night_worn", ImportColor("mig29_basecolor_pala_night_worn.png"), new Color32(58, 58, 62, 255))),
             };
             string FactionName(UnityEngine.Object f) => f == null ? "" : new SerializedObject(f).FindProperty("factionName")?.stringValue ?? "";
             List<(string, string)> TeamSchemes(UnityEngine.Object f) =>
@@ -503,7 +508,11 @@ namespace MiG29Tools
             List<(string, string)> Order(UnityEngine.Object f)
             {
                 var order = TeamSchemes(f).ToList();
-                if (order.Count == 0) order.Add(("Fulcrum Grey", grey));
+                if (order.Count == 0)
+                {
+                    order.Add(("Fulcrum Grey", grey));
+                    order.Add(("Fulcrum Grey Worn", Livery("MiG29_livery_worn", ImportColor("mig29_basecolor_worn.png"), new Color32(170, 178, 178, 255))));
+                }
                 if (custom != null) order.Add(("Fulcrum Custom", custom));
                 return order;
             }
