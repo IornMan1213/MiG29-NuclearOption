@@ -101,6 +101,7 @@ namespace MiG29Instruments
 
         void Beep(AudioClip clip)
         {
+            if (audioSource != null && audioSource.outputAudioMixerGroup == null && SoundManager.i != null) audioSource.outputAudioMixerGroup = SoundManager.i.InterfaceMixer;   // the game's volume settings apply
             if (clip != null && audioSource != null && MiG29InstrumentsPlugin.CobraSound.Value) audioSource.PlayOneShot(clip);
         }
 

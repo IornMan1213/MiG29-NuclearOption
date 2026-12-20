@@ -42,6 +42,8 @@ namespace MiG29Instruments
             if (ac == null || !Holes.IsMiG(ac) || ac.disabled) { BeamText = null; lastEmitters = 0; wasBeaming = false; return; }
             float vol = MiG29InstrumentsPlugin.SpoVolume.Value;
             audioSource.volume = vol;
+            // through the game's radar warning channel, so its volume settings apply (unrouted, the tones ignored them)
+            if (audioSource.outputAudioMixerGroup == null && SoundManager.i != null) audioSource.outputAudioMixerGroup = SoundManager.i.RadarWarningMixer;
 
             var st = InstrumentDriver.CurrentFor == ac ? InstrumentDriver.Current : null;
             if (st != null && vol > 0f)
