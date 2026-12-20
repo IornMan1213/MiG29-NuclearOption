@@ -97,7 +97,7 @@ namespace MiG29Instruments
             }
             style.fontSize = shadow.fontSize = Mathf.RoundToInt(22 * scale);
             var r = new Rect(0f, Screen.height * 0.36f, Screen.width, 30f * scale);
-            GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), BeamText, shadow);
+            GUI.Label(new Rect(r.x + 2f * scale, r.y + 2f * scale, r.width, r.height), BeamText, shadow);
             GUI.Label(r, BeamText, style);
         }
     }

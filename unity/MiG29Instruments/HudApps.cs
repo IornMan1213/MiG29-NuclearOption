@@ -170,7 +170,8 @@ namespace MiG29Instruments
 
         void Label(Rect r, string t)
         {
-            GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), t, shadow);
+            float k = Screen.height / 1080f;
+            GUI.Label(new Rect(r.x + 2f * k, r.y + 2f * k, r.width, r.height), t, shadow);
             GUI.Label(r, t, style);
         }
     }

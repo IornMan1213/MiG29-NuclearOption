@@ -142,7 +142,8 @@ namespace MiG29Instruments
             GUI.DrawTexture(new Rect(x - size / 2f, y - size / 2f, size, size), ring);
             float d = size * 0.18f;
             GUI.DrawTexture(new Rect(x - d / 2f, y - d / 2f, d, d), dot);
-            if (label != null) GUI.Label(new Rect(x - 100f, y + size / 2f + 2f, 200f, 24f), label, style);
+            float k = Screen.height / 1080f;   // the label box grows with the font (a fixed 24 px cut the text off from 1440p up)
+            if (label != null) GUI.Label(new Rect(x - 100f * k, y + size / 2f + 2f * k, 200f * k, 26f * k), label, style);
         }
 
         // a white ring (or disc) with soft edges, tinted by GUI.color

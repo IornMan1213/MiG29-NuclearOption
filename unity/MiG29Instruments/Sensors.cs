@@ -138,9 +138,10 @@ namespace MiG29Instruments
             var old = GUI.color; GUI.color = col;
             // the sight's reticle: a small cross where you look (screen centre in the cockpit view)
             float cx = Screen.width / 2f, cy = Screen.height / 2f, r = 14f * scale;
-            GUI.DrawTexture(new Rect(cx - r, cy - 1f, 2f * r, 2f), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(cx - 1f, cy - r, 2f, 2f * r), Texture2D.whiteTexture);
-            GUI.Label(new Rect(cx - 100f, cy + r + 4f, 200f, 22f * scale), slaved != null ? "SHCHEL  LOCK" : "SHCHEL", style);
+            float w = Mathf.Max(2f, 2f * scale);   // the cross's lines, as thick at 4K as at 1080p
+            GUI.DrawTexture(new Rect(cx - r, cy - w / 2f, 2f * r, w), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(cx - w / 2f, cy - r, w, 2f * r), Texture2D.whiteTexture);
+            GUI.Label(new Rect(cx - 100f * scale, cy + r + 4f * scale, 200f * scale, 22f * scale), slaved != null ? "SHCHEL  LOCK" : "SHCHEL", style);
             if (slaved != null)
             {
                 var s = cam.WorldToScreenPoint(slaved.transform.position);
