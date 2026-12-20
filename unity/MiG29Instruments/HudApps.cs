@@ -100,6 +100,9 @@ namespace MiG29Instruments
                     float rate = (lastFuel - fuel) / dt;
                     perSecond = perSecond <= 0f ? rate : Mathf.Lerp(perSecond, rate, 0.2f);
                 }
+                // nothing burnt (engines off, refuelling): the old rate fades out, so the readout goes to --:-- instead of counting
+                // down from a burn that has stopped
+                else if (lastFuel >= 0f) perSecond = perSecond < 0.002f ? 0f : perSecond * 0.6f;
                 lastFuel = fuel;
                 if (perSecond <= 1e-4f) fuelText = "TIME --:--";
                 else { int s = Mathf.Min(5999, (int)(fuel / perSecond)); fuelText = $"TIME {s / 60:00}:{s % 60:00}"; }
