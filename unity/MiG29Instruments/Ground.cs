@@ -12,6 +12,16 @@ namespace MiG29Instruments
 
     static class MiGParts
     {
+        // The engines' states. The player's cockpit has them (in the left-right order the nozzles use); AI jets may have no cockpit
+        // interior, and without this their smoke, shock diamonds, nozzles and louvres never saw their engines run: the aircraft's own list
+        // then (Aircraft.engineStates). The cockpit is looked up once and kept in the caller's field.
+        internal static System.Collections.Generic.List<IEngine> Engines(Aircraft ac, ref Cockpit cockpit)
+        {
+            if (cockpit == null && ac.cockpit != null) cockpit = ((Component)ac.cockpit).GetComponentInChildren<Cockpit>(true);
+            var list = cockpit != null ? cockpit.GetEngineStates() : null;
+            return list != null && list.Count > 0 ? list : ac.engineStates;
+        }
+
         // Aircraft parts are separate physics roots in flight: look through the aircraft and every part in its part list that is no
         // longer under it. (This used to search every UnitPart in the scene, once a second per driver and per MiG spawned.)
         public static IEnumerable<Transform> Roots(Aircraft ac)
@@ -67,8 +77,7 @@ namespace MiG29Instruments
                     if (t.name.Length == "MiG29_fod_L".Length) doors.Add((t, t.localRotation));
                 return;
             }
-            if (cockpit == null && ac.cockpit != null) cockpit = ((Component)ac.cockpit).GetComponentInChildren<Cockpit>(true);
-            var engines = cockpit != null ? cockpit.GetEngineStates() : null;
+            var engines = MiGParts.Engines(ac, ref cockpit);
             float rl = engines != null && engines.Count > 0 ? MiGParts.RpmPercent(engines[0].GetRPMRatio()) : 0f;
             float rr = engines != null && engines.Count > 1 ? MiGParts.RpmPercent(engines[1].GetRPMRatio()) : rl;
             bool closed = MiG29InstrumentMath.FodClosed(MiGParts.OnGround(ac), MiGParts.IasKmh(ac), rl, rr);

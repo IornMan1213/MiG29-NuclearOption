@@ -72,8 +72,7 @@ namespace MiG29Instruments
             if (!Due()) return;
             float dt = lastPose < 0f ? Time.deltaTime : Mathf.Min(Time.time - lastPose, 1f);   // time since the last pose, frames skipped included
             lastPose = Time.time;
-            if (cockpit == null && ac.cockpit != null) cockpit = ((Component)ac.cockpit).GetComponentInChildren<Cockpit>(true);
-            var engines = cockpit != null ? cockpit.GetEngineStates() : null;
+            var engines = MiGParts.Engines(ac, ref cockpit);
             var inputs = ac.GetInputs();
             float throttle = inputs != null ? inputs.throttle : 0f;
             float k = 1f - Mathf.Exp(-dt / 0.6f);          // the nozzle actuators take about a second

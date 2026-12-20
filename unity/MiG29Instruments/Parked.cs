@@ -66,8 +66,7 @@ namespace MiG29Instruments
         bool Parked()
         {
             if (ac.disabled || !MiGParts.OnGround(ac) || ac.speed > 0.5f) return false;
-            if (cockpit == null && ac.cockpit != null) cockpit = ((Component)ac.cockpit).GetComponentInChildren<Cockpit>(true);
-            var engines = cockpit != null ? cockpit.GetEngineStates() : null;
+            var engines = MiGParts.Engines(ac, ref cockpit);
             if (engines != null) foreach (var e in engines) if (e.GetRPMRatio() > 0.03f) return false;
             return true;
         }

@@ -42,8 +42,7 @@ namespace MiG29Instruments
                 bool open = false;
                 if (MiG29InstrumentsPlugin.Louvres.Value)
                 {
-                    if (cockpit == null && ac.cockpit != null) cockpit = ((Component)ac.cockpit).GetComponentInChildren<Cockpit>(true);
-                    var engines = cockpit != null ? cockpit.GetEngineStates() : null;
+                    var engines = MiGParts.Engines(ac, ref cockpit);
                     float rl = engines != null && engines.Count > 0 ? MiGParts.RpmPercent(engines[0].GetRPMRatio()) : 0f;
                     float rr = engines != null && engines.Count > 1 ? MiGParts.RpmPercent(engines[1].GetRPMRatio()) : rl;
                     open = MiG29InstrumentMath.FodClosed(MiGParts.OnGround(ac), MiGParts.IasKmh(ac), rl, rr);

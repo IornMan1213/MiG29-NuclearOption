@@ -169,8 +169,7 @@ namespace MiG29Instruments
         void SmokeRate()
         {
             if (smoke.Count == 0) return;
-            if (cockpit == null && ac.cockpit != null) cockpit = ((Component)ac.cockpit).GetComponentInChildren<Cockpit>(true);
-            var engines = cockpit != null ? cockpit.GetEngineStates() : null;
+            var engines = MiGParts.Engines(ac, ref cockpit);
             float rpm = 0f;
             if (engines != null) foreach (var e in engines) rpm = Mathf.Max(rpm, e.GetRPMRatio());
             var inputs = ac.GetInputs();
@@ -191,8 +190,7 @@ namespace MiG29Instruments
             if (Time.time >= nextAb)
             {
                 nextAb = Time.time + 0.2f;
-                if (cockpit == null && ac.cockpit != null) cockpit = ((Component)ac.cockpit).GetComponentInChildren<Cockpit>(true);
-                var engines = cockpit != null ? cockpit.GetEngineStates() : null;
+                var engines = MiGParts.Engines(ac, ref cockpit);
                 float rpm = 0f;
                 if (engines != null) foreach (var e in engines) rpm = Mathf.Max(rpm, e.GetRPMRatio());
                 var inputs = ac.GetInputs();
