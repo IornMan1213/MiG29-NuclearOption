@@ -6,6 +6,40 @@ on 0.35, and this one does not work on 0.34.
 
 **Multiplayer:** everyone in a server needs the same version.
 
+**New**
+
+- **HUD readouts.** The HUD shows how long your fuel lasts at the present burn, and while drop tanks hang, the fuel left in them
+  (TANKS EMPTY once they are dry). Both work on the flat HUD too.
+- **R-27R lock cue on the glass.** After an R-27R launch the "hold the lock" line sits on the HUD itself.
+- **MiG start-up text.** A cold start runs the MiG-29's own checks on the radar screen (RD-33s, N019, IRST, SPO-15), in English or
+  Russian.
+- **Gunsight.** With the gun selected and a target within 2.5 km, a lead ring shows where to put it so a burst fired now meets it.
+- **Bombing and rocket cue.** With an unguided bomb or rocket selected (Taiga Arsenal's FAB, OFAB, ODAB, BetAB, ZAB and cluster
+  bombs, S-5 to S-25 rockets), a mark shows where it lands if released now.
+- **Beam cue.** While a radar missile tracks you and you fly within 15 degrees of side-on to it, the HUD says BEAM: chaff works
+  now.
+- **Radar warning tones.** A chirp for a new radar, a beep while locked and a warble for a missile (Cockpit > SPO-15 sound volume,
+  0 = silent).
+- **OEPS-29 IRST.** Finds aircraft by their heat without the radar: about 15 km head-on, 25 km from behind, within 60 degrees of
+  the nose.
+- **Shchel-3UM helmet sight.** Ctrl+H with a heat-seeker selected makes the aircraft you are looking at your target, for off-boresight
+  R-73 shots.
+- **RD-33 smoke trail.** The 9.12's early RD-33s smoke at military power: a thin dark trail that clears in afterburner and thins
+  with height.
+- **Shock diamonds.** Bright rings in the afterburner plume at full burner, low down.
+- **One engine out.** Each RD-33 pushes from its own nozzle, so losing one yaws the jet.
+- **Overwing louvres.** With the intake doors shut on the ground, the louvre slats on top of the wing roots open inward, and close
+  flush with the skin.
+- **Parked kit.** Parked with the engines off: a boarding ladder, red intake covers and nozzle covers with streamers (Looks > Ladder and covers
+  when parked).
+- **Worn liveries.** A weathered version of the grey and of each team scheme: exhaust soot, gun gas, grime streaks and faded
+  panels.
+- **Taiga Arsenal presets.** With Taiga Arsenal installed, the hangar offers SEAD, anti-ship, precision strike, long-range CAP and
+  rocket attack presets.
+- **Russian text (optional).** Cockpit > Russian text shows the description and the loading tips in Russian. Off by default.
+
+**Fixed**
+
 - **Engines and sound.** The game rebuilt its jet sounds. The MiG's engines, afterburners and the air rushing past now use them,
   and no longer throw errors on every frame.
 - **Solid wings.** The game now makes bending wings of joints like ours, so every part of the MiG sagged and flapped. They are rigid
