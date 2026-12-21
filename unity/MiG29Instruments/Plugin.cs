@@ -237,7 +237,8 @@ namespace MiG29Instruments
                 int id = ac.GetInstanceID();
                 if (id == lastChecked) return;
                 lastChecked = id;
-                MiG29InstrumentsPlugin.Log.LogInfo($"player aircraft: {ac.name}");
+                // only for our own jet: other mods' jets named here read as if this plugin were involved (a player's log with an error flood from another mod)
+                if (ac.definition != null && ac.definition.jsonKey == MiG29Key) MiG29InstrumentsPlugin.Log.LogInfo($"player aircraft: {ac.name}");
                 if (System.IO.File.Exists(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "mig29_dump.flag")))
                 {
                     var sb = new System.Text.StringBuilder();
