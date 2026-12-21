@@ -9,7 +9,7 @@
 - **Boarding ladder.** The ladder stood too far forward and its hooks went through the windscreen. It now hangs beside the
   cockpit, hooked over the sill.
 - **Overwing louvres.** Open, the slats hung far below the skin. They now open half as far.
-- **Liveries.** The small yellow "2" and "3" stencils that every livery inherited from the source model are gone, including
+- **Liveries.** The small yellow "2" and "3" stencils that the mod's liveries inherited from the source model are gone, including
   the one inside the BDF fin badge.
 - **Cockpit lettering.** The compass card had east and west swapped; some gauge labels sat under the needle hubs; long caution
   lamp captions ran to the lamp's edges; the start-up screen title showed the game's internal name.
