@@ -54,8 +54,10 @@ def clean(path, boxes):
         inside = np.zeros_like(dig); inside[RING:-RING or None, RING:-RING or None] = True
         dig &= inside
         if not dig.any(): continue
-        grow = dig.copy()   # one pixel more: the soft edge between the digit and the paint
-        grow[1:] |= dig[:-1]; grow[:-1] |= dig[1:]; grow[:, 1:] |= dig[:, :-1]; grow[:, :-1] |= dig[:, 1:]
+        grow = dig.copy()   # two pixels more: the soft edge between the digit and the paint (one left faint dots)
+        for _ in range(2):
+            g0 = grow.copy()
+            grow[1:] |= g0[:-1]; grow[:-1] |= g0[1:]; grow[:, 1:] |= g0[:, :-1]; grow[:, :-1] |= g0[:, 1:]
         todo = grow & inside
         known = ~todo
         while todo.any():
