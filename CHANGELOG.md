@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.7 (hotfix, not released)
+**Fixes**
+
+- **Nose-gear bay.** With the gear up you could see the sky through the front of the nose-gear bay and through thin slits along
+  the intake walls. The belly is closed now.
+- **Boarding ladder.** The ladder stood too far forward and its hooks went through the windscreen. It now hangs beside the
+  cockpit, hooked over the sill.
+- **Overwing louvres.** Open, the slats hung far below the skin. They now open half as far.
+- **Liveries.** The small yellow "2" and "3" stencils that every livery inherited from the source model are gone, including
+  the one inside the BDF fin badge.
+- **Cockpit lettering.** The compass card had east and west swapped; some gauge labels sat under the needle hubs; long caution
+  lamp captions ran to the lamp's edges; the start-up screen title showed the game's internal name.
+- **Russian start-up checks.** The OK column lines up.
+- **Intake covers.** No more streaks across the red covers.
+- **On-screen cues.** The cue labels and their shadows scale with the screen size instead of shrinking at 1440p and 4K.
+- **Sound.** The SPO-15 and Cobra tones follow the game's volume settings.
+- **AI MiGs.** Smoke, nozzles, louvres and the parked kit now work on AI jets too.
+- **Fuel time.** The readout shows --:-- when no fuel is burning instead of a stale time.
+- **Hold-the-lock cue.** Works with every semi-active missile the MiG fires (Taiga Arsenal's R-27ER too), not only the R-27R.
+- **Log.** The mod no longer writes a line about other mods' aircraft.
+
 ## 0.9.6
 **Nuclear Option 0.35 (Cold Front).** Needs game version 0.35 and Blueprinter 2.2.0 or newer. Older versions of this mod do not work
 on 0.35, and this one does not work on 0.34.
