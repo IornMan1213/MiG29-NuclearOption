@@ -12,7 +12,7 @@ namespace MiG29Instruments
     // With the "Overwing louvres" setting off they stay shut. Every MiG, player or AI.
     public class LouvreDriver : MonoBehaviour
     {
-        const float OpenDeg = 40f;   // trailing edges down into the recess, as the real doors open inward
+        const float OpenDeg = 20f;   // trailing edges down into the recess, as the real doors open inward; at 40 the 0.25 m slats dropped 16 cm, a sawtooth well below the skin from every side (user report 2026-12-20)
         Aircraft ac;
         readonly List<Transform> slats = new List<Transform>();
         Cockpit cockpit;
