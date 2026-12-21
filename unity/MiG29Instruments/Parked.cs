@@ -31,11 +31,13 @@ namespace MiG29Instruments
         };
         static readonly Vector3 NozzleExit = new Vector3(0.9f, -0.295f, -3.72f);   // nozzles.json axis end (left: x negated)
         const float NozzleR = 0.44f;
-        // The boarding ladder, from the body's own sections (mig29_mesh.json) at z 6.9 to 7.3: the fuselage below the sill bulges out
-        // to x -0.68 at the chine (y 0.45) and to -0.76 below it (y 0), so the rails rest just outside the chine and hook arms reach up
-        // over the sill, as on the real ladder; a straight ladder from the sill ran through the side (user screenshot, 2026-12-19)
-        static readonly Vector3 SillTop = new Vector3(-0.44f, 0.97f, 7.10f);         // where the hooks go over the cockpit sill
-        static readonly Vector3 RailTop = new Vector3(-0.80f, 0.62f, 7.10f);         // the rails' top, resting outside the chine
+        // The boarding ladder, beside the cockpit opening (z 6.5 to 6.9, the pilot's knees; the windscreen arch is at 7.15). At 6.9 to
+        // 7.3 its front rail stood past the arch and the hooks ran through the windscreen glass (user report, 2026-12-21). From the
+        // body's own sections (mig29_mesh.json) there: the chine is at x -0.67 (y 0.4) and the bulge below at -0.88 (y 0), so the rails
+        // rest outside both; the hooks reach up over the sill and drop down its outside, clear of the canopy glass (x -0.415) whether
+        // the canopy is open or shut.
+        static readonly Vector3 SillTop = new Vector3(-0.45f, 0.97f, 6.70f);         // where the hooks go over the cockpit sill
+        static readonly Vector3 RailTop = new Vector3(-0.80f, 0.62f, 6.70f);         // the rails' top, resting outside the chine
         const float FootOut = 0.55f;                                                   // the foot this much further out than the rail top
 
         Aircraft ac;
@@ -142,10 +144,10 @@ namespace MiG29Instruments
             foreach (var sgn in new[] { -1f, 1f })
             {
                 Bar(b, foot + across * sgn, rail + across * sgn, 0.02f, Metal);
-                // hook arm: from the rail top up over the sill, then down 6 cm inside it
+                // hook arm: from the rail top up to the sill, then 7 cm straight down its outside
                 var sill = new Vector3(SillTop.x, SillTop.y, rail.z) + across * sgn;
                 Bar(b, rail + across * sgn, sill, 0.015f, Metal);
-                Bar(b, sill, sill + new Vector3(0.06f, -0.06f, 0f), 0.015f, Metal);
+                Bar(b, sill, sill + new Vector3(0f, -0.07f, 0f), 0.015f, Metal);
             }
             float len = (rail - foot).magnitude;
             for (float d = 0.25f; d < len - 0.05f; d += 0.28f)
