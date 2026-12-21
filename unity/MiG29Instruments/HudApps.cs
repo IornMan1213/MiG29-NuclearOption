@@ -195,7 +195,7 @@ namespace MiG29Instruments
                 var own = UnityEngine.Object.Instantiate(stock);   // keeps the stock sounds and animation
                 own.name = "MiG29_" + stock.name;
                 bool ru = MiG29InstrumentsPlugin.StartUpRussian.Value;
-                own.bootTitleText = ru ? "МИГ-29  Н019 / ОЭПС-29" : "{platform_name}  N019 / OEPS-29";
+                own.bootTitleText = ru ? "МИГ-29  Н019 / ОЭПС-29" : "MIG-29  N019 / OEPS-29";   // the game's {platform_name} is its key, MIG_29_FULCRUM
                 own.sequence = new List<BootSequence.BootSequenceElement>
                 {
                     El(BootSequence.BootSequenceElementType.LINE_BY_LINE, 2.5f, ru

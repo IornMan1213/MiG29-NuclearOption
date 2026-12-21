@@ -193,7 +193,7 @@ def g_vsi(d, c, s, img):  # VAR: +-300 m/s, nonlinear, zero at 9 o'clock
             label(d, (c + math.sin(math.radians(a)) * s * 0.31, c - math.cos(math.radians(a)) * s * 0.31), t, s * 0.065, path=FONT_N)
         ticks(d, c, s, -90, -90 + sgn * 160, 16, s * 0.40, s * 0.45, s * 0.008)
         ticks(d, c, s, -90, -90 + sgn * 160, 4, s * 0.37, s * 0.45, s * 0.016)
-    label(d, (c + s * 0.1, c), "М/С", s * 0.05, path=FONT_R)
+    label(d, (c + s * 0.17, c + s * 0.1), "М/С", s * 0.05, path=FONT_R)   # clear of the needle's hub
     needle(d, c, s, -90, s * 0.43, s * 0.03)
 
 
@@ -214,7 +214,7 @@ def g_rpm(d, c, s, img):  # ITE-2T dual tacho, % rpm, two needles
     ticks(d, c, s, -135, 135, 11, s * 0.37, s * 0.45, s * 0.016)
     numbers(d, c, s, -135, 135, ["0", "", "20", "", "40", "", "60", "", "80", "", "100", ""], s * 0.31, s * 0.065)
     label(d, (c, c + s * 0.17), "ОБ/МИН %", s * 0.045, path=FONT_R)
-    label(d, (c - s * 0.12, c + s * 0.05), "1", s * 0.07); label(d, (c + s * 0.12, c + s * 0.05), "2", s * 0.07)
+    label(d, (c - s * 0.1, c + s * 0.28), "1", s * 0.06); label(d, (c + s * 0.1, c + s * 0.28), "2", s * 0.06)   # under the caption, clear of the needles' hub
     needle(d, c, s, 95, s * 0.42, s * 0.028); needle(d, c, s, 100, s * 0.36, s * 0.028, col=(240, 200, 60))
 
 
@@ -288,7 +288,7 @@ def g_hsi(d, c, s, img):  # PNP: compass card, course arrow
     ticks(d, c, s, 0, 360, 72, s * 0.41, s * 0.45, s * 0.006)
     ticks(d, c, s, 0, 360, 36, s * 0.38, s * 0.45, s * 0.012)
     for i in range(12):
-        a = i * 30; t = {0: "С", 9: "З", 18: "Ю", 27: "В"}.get(i * 3, str(i * 3)) if i % 3 == 0 else str(i * 3)
+        a = i * 30; t = {0: "С", 9: "В", 18: "Ю", 27: "З"}.get(i * 3, str(i * 3)) if i % 3 == 0 else str(i * 3)   # С N, В (vostok) E, Ю S, З (zapad) W
         label(d, (c + math.sin(math.radians(a)) * s * 0.33, c - math.cos(math.radians(a)) * s * 0.33), t, s * 0.06, path=FONT_N)
     for a in range(0, 360, 45):   # inner ring marks
         ra = math.radians(a)
@@ -466,7 +466,9 @@ def caution(w, h, cols, rows, lit):
         bg = tuple(min(255, int(c * 1.05)) for c in col) if lit else tuple(int(c * 0.3) for c in col)
         fg = (255, 250, 235) if lit else tuple(int(c * 0.85) for c in col)
         d.rectangle((x0 + 2 * s, y0 + 2 * s, x0 + tw - 2 * s, y0 + th - 2 * s), fill=bg, outline=(60, 60, 60), width=s)
-        label(d, (x0 + tw / 2, y0 + th / 2), cap, th * 0.32, fg, FONT)
+        size = th * 0.32
+        while size > th * 0.15 and font(size, FONT).getlength(cap) > tw - 10 * s: size *= 0.93   # long captions shrink to fit their lamp
+        label(d, (x0 + tw / 2, y0 + th / 2), cap, size, fg, FONT)
     return down(img, w, h)
 
 
