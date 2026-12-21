@@ -128,8 +128,10 @@ namespace MiG29Tools
         // MiG frame door hinges (measured from the model's closed-door mesh, blender/doors.py): (name, hinge, open Z angle, gear wheel)
         static readonly (string name, Vector3 hinge, float openZ, string wheel)[] Doors =
         {
-            ("nose_L", new Vector3(-0.29f, -0.16f, 4.9f), -90f, "wheel_F"),
-            ("nose_R", new Vector3(0.29f, -0.16f, 4.9f), 90f, "wheel_F"),
+            // the nose doors open 60 deg, not 90: each is curved, its free edge 16 cm below the hinge, so at 90 it swung out to x 0.45,
+            // into the intake's inner wall (x 0.36); at 60 it hangs at x 0.33 (user report, 2026-12-21)
+            ("nose_L", new Vector3(-0.29f, -0.16f, 4.9f), -60f, "wheel_F"),
+            ("nose_R", new Vector3(0.29f, -0.16f, 4.9f), 60f, "wheel_F"),
             ("main_L", new Vector3(-1.65f, 0.06f, 1.33f), -80f, "wheel_L"),
             ("main_R", new Vector3(1.65f, 0.06f, 1.33f), 80f, "wheel_R"),
         };

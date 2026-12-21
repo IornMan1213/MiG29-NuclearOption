@@ -5,6 +5,7 @@
 
 - **Nose-gear bay.** With the gear up you could see the sky through the front of the nose-gear bay and through thin slits along
   the intake walls. The belly is closed now.
+- **Nose-gear doors.** Open, the nose-gear doors swung into the intakes. They now open 60 degrees and hang clear of them.
 - **Boarding ladder.** The ladder stood too far forward and its hooks went through the windscreen. It now hangs beside the
   cockpit, hooked over the sill.
 - **Overwing louvres.** Open, the slats hung far below the skin. They now open half as far.
