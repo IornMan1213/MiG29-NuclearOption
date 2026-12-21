@@ -95,10 +95,19 @@ namespace MiG29Instruments
                     face.Add(p + inPlane.normalized * Mathf.Min(0.012f, inPlane.magnitude * 0.5f) + Vector3.back * 0.03f);
                 }
                 var fc = Vector3.zero; foreach (var p in face) fc += p; fc /= face.Count;
+                // one normal for the whole face (Newell's): the face follows the lip, a little out of plane, and per-triangle
+                // normals shaded the fan in radial streaks
+                var fn = Vector3.zero;
+                for (int i = 0; i < face.Count; i++)
+                {
+                    Vector3 p0 = face[i], p1 = face[(i + 1) % face.Count];
+                    fn += new Vector3((p0.y - p1.y) * (p0.z + p1.z), (p0.z - p1.z) * (p0.x + p1.x), (p0.x - p1.x) * (p0.y + p1.y));
+                }
+                fn.Normalize();
                 for (int i = 0; i < face.Count; i++)
                 {
                     Vector3 a0 = face[i], a1 = face[(i + 1) % face.Count];
-                    b.Tri2(fc, a0, a1, Red);
+                    b.Tri2(fc, a0, a1, Red, fn);
                     b.Quad2(a0, a1, a1 + Vector3.back * 0.12f, a0 + Vector3.back * 0.12f, Red);
                 }
                 var low = face[0]; foreach (var p in face) if (p.y < low.y) low = p;
@@ -193,6 +202,13 @@ namespace MiG29Instruments
             {
                 var nn = Vector3.Cross(b - a, c - a).normalized;
                 Add(a, b, c, nn, col); Add(a, c, b, -nn, col);
+            }
+            // with a shared normal (turned to this triangle's side), for a curved face that should shade as one piece
+            public void Tri2(Vector3 a, Vector3 b, Vector3 c, Vector2 col, Vector3 shared)
+            {
+                var nn = Vector3.Cross(b - a, c - a);
+                if (Vector3.Dot(nn, shared) < 0f) shared = -shared;
+                Add(a, b, c, shared, col); Add(a, c, b, -shared, col);
             }
             public void Quad2(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 col) { Tri2(a, b, c, col); Tri2(a, c, d, col); }
 
