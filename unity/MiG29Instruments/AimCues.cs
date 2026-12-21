@@ -129,7 +129,7 @@ namespace MiG29Instruments
             style.normal.textColor = col;
             var old = GUI.color; GUI.color = col;
             if (gunAim.HasValue) Mark(cam, gunAim.Value, 48f * scale, gunLabel);
-            else if (gunLabel != null) GUI.Label(new Rect(0f, Screen.height * 0.56f, Screen.width, 24f * scale), gunLabel, style);
+            else if (gunLabel != null) GUI.Label(new Rect(0f, Screen.height * 0.62f, Screen.width, 24f * scale), gunLabel, style);   // below the game's gun cross (at 0.56 it sat on it)
             if (groundAim.HasValue) Mark(cam, groundAim.Value, 36f * scale, groundLabel);
             GUI.color = old;
         }

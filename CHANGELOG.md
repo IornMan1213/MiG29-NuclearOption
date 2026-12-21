@@ -25,6 +25,8 @@
   failure showed nothing there. It works now.
 - **Smoke trail.** Each RD-33's smoke follows its own engine: a dead engine no longer smokes.
 - **Night cockpit.** The panel light no longer makes a white glare over the middle of the panel at night.
+- **Gun range readout.** With the gun selected and the target out of range, GUN and the distance sit below the game's gun cross
+  instead of on it.
 
 ## 0.9.6
 **Nuclear Option 0.35 (Cold Front).** Needs game version 0.35 and Blueprinter 2.2.0 or newer. Older versions of this mod do not work
