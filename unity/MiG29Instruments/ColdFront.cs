@@ -359,6 +359,20 @@ namespace MiG29Instruments
             }
         }
     }
+    // The HUD's engine readouts (EngineTelemetry: RPM, throttle, the FAILED and DAMAGED states) find each engine by its part name,
+    // the KR-67's engine_L / engine_R. The MiG's engine parts are nacelle_L / nacelle_R, so they never connected: the game logged
+    // "Couldn't find engine interface for part engine_L" on every spawn and an engine failure showed nothing there.
+    [HarmonyPatch(typeof(EngineTelemetry), "Start")]
+    static class EngineTelemetryNames
+    {
+        static readonly System.Reflection.FieldInfo NameField = AccessTools.Field(typeof(EngineTelemetry), "engineName");
+        static void Prefix(EngineTelemetry __instance)
+        {
+            var hud = SceneSingleton<CombatHUD>.i;
+            if (NameField == null || hud == null || hud.aircraft == null || !Holes.IsMiG(hud.aircraft)) return;
+            if (NameField.GetValue(__instance) is string n && n.StartsWith("engine_")) NameField.SetValue(__instance, "nacelle_" + n.Substring("engine_".Length));
+        }
+    }
     [HarmonyPatch(typeof(AeroPart), nameof(AeroPart.CreateJoints))]
     static class StiffJoints
     {

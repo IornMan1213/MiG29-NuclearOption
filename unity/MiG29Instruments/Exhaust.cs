@@ -18,7 +18,7 @@ namespace MiG29Instruments
         static readonly int BrightnessId = Shader.PropertyToID("_Brightness"), TemperatureId = Shader.PropertyToID("_Temperature");
         static readonly float[] DiamondAt = { 0.22f, 0.40f, 0.56f, 0.70f };
 
-        class Smoke { public ParticleSystem ps; public float rate; }
+        class Smoke { public ParticleSystem ps; public float rate; public float side; }   // side: -1 left nozzle, +1 right
         class Plume { public Renderer flame; public List<Renderer> diamonds = new List<Renderer>(); }
 
         Aircraft ac;
@@ -82,7 +82,7 @@ namespace MiG29Instruments
             foreach (var n in Nozzles())
             {
                 var thrust = ThrustField?.GetValue(n) as Transform;
-                if (thrust != null && MiG29InstrumentsPlugin.SmokeTrail.Value && FailureField?.GetValue(n) is GameObject fail) MakeSmoke(fail, thrust);
+                if (thrust != null && MiG29InstrumentsPlugin.SmokeTrail.Value && FailureField?.GetValue(n) is GameObject fail) MakeSmoke(fail, thrust, Mathf.Sign(ac.transform.InverseTransformPoint(thrust.position).x));
             }
             foreach (var f in MiGParts.Named(ac, "MiG29_abflame_"))
             {
@@ -112,7 +112,7 @@ namespace MiG29Instruments
             MiG29InstrumentsPlugin.Log.LogInfo($"{ac.name}: exhaust built, {nz} nozzles, {smoke.Count} smoke systems, {plumes.Count} plumes, nozzle frames {MiGParts.Named(ac, "MiG29_nozzle_").Count}");
         }
 
-        void MakeSmoke(GameObject prefab, Transform at)
+        void MakeSmoke(GameObject prefab, Transform at, float side)
         {
             // instantiate under an inactive holder, so nothing on it wakes up before its damage, light and sound are gone
             var holder = new GameObject("MiG29_rd33_smoke"); holder.SetActive(false);
@@ -139,7 +139,7 @@ namespace MiG29Instruments
                 main.startSizeMultiplier *= 0.3f;
                 main.loop = true;
                 var em = ps.emission;
-                smoke.Add(new Smoke { ps = ps, rate = Mathf.Max(em.rateOverTimeMultiplier * 0.5f, 4f) });
+                smoke.Add(new Smoke { ps = ps, rate = Mathf.Max(em.rateOverTimeMultiplier * 0.5f, 4f), side = side });
                 em.rateOverTimeMultiplier = 0f;
             }
             holder.SetActive(true);
@@ -169,9 +169,19 @@ namespace MiG29Instruments
         void SmokeRate()
         {
             if (smoke.Count == 0) return;
+            // each trail follows the engine on its own side: a dead RD-33 does not smoke (both trails ran on the faster engine)
             var engines = MiGParts.Engines(ac, ref cockpit);
-            float rpm = 0f;
-            if (engines != null) foreach (var e in engines) rpm = Mathf.Max(rpm, e.GetRPMRatio());
+            float rpm = 0f, rpmL = 0f, rpmR = 0f; bool sided = false;
+            if (engines != null)
+                foreach (var e in engines)
+                {
+                    float r = e.GetRPMRatio(); rpm = Mathf.Max(rpm, r);
+                    if (e is Component c && c != null)
+                    {
+                        sided = true;
+                        if (ac.transform.InverseTransformPoint(c.transform.position).x < 0f) rpmL = Mathf.Max(rpmL, r); else rpmR = Mathf.Max(rpmR, r);
+                    }
+                }
             var inputs = ac.GetInputs();
             float throttle = inputs != null ? inputs.throttle : 0f;
             float amount = ac.disabled || rpm < 0.3f || throttle > 0.9f ? 0f : Mathf.InverseLerp(0.45f, 0.85f, throttle);
@@ -180,8 +190,9 @@ namespace MiG29Instruments
             foreach (var s in smoke)
             {
                 if (s.ps == null) continue;
-                var em = s.ps.emission; em.rateOverTimeMultiplier = s.rate * amount;
-                if (amount > 0f && !s.ps.isPlaying) s.ps.Play();
+                float own = sided ? ((s.side < 0f ? rpmL : rpmR) < 0.3f ? 0f : amount) : amount;
+                var em = s.ps.emission; em.rateOverTimeMultiplier = s.rate * own;
+                if (own > 0f && !s.ps.isPlaying) s.ps.Play();
             }
         }
 
