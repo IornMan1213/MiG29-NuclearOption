@@ -193,7 +193,7 @@ def g_vsi(d, c, s, img):  # VAR: +-300 m/s, nonlinear, zero at 9 o'clock
             label(d, (c + math.sin(math.radians(a)) * s * 0.31, c - math.cos(math.radians(a)) * s * 0.31), t, s * 0.065, path=FONT_N)
         ticks(d, c, s, -90, -90 + sgn * 160, 16, s * 0.40, s * 0.45, s * 0.008)
         ticks(d, c, s, -90, -90 + sgn * 160, 4, s * 0.37, s * 0.45, s * 0.016)
-    label(d, (c + s * 0.17, c + s * 0.1), "М/С", s * 0.05, path=FONT_R)   # clear of the needle's hub
+    label(d, (c, c + s * 0.17), "М/С", s * 0.05, path=FONT_R)   # under the hub, clear of the needle and the scale
     needle(d, c, s, -90, s * 0.43, s * 0.03)
 
 

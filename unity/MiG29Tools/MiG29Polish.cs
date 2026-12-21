@@ -153,6 +153,82 @@ namespace MiG29Tools
             yield return ("fwd_R", new Vector3(-h.x, h.y, h.z), -a, "wheel_R");
         }
 
+        // The nose-bay seal. With the gear up the closed nose doors leave the bay open at its front end and in slits along the intake
+        // walls (the wells and ducts are cut and rebuilt from the model; the top skin is one-sided, so the sky showed through, seen
+        // in flight from below, 2026-12-21). The seal is the model's own outer belly skin over the bay, 1 cm inside it: the doors and
+        // the real skin cover it wherever they are, and it fills the gaps. Shown only while the gear is locked up (BaySealDriver).
+        const float SealInset = 0.01f;
+        public static void SetupBaySeal(GameObject go, Vector3 modelOffset, float[] verts, float[] norms, float[] uvs, int[] tris, Material mat,
+            Func<Mesh, string, Mesh> saveMesh, Action<Transform, Renderer> addDamage)
+        {
+            var root = go.transform;
+            var lgType = T("LandingGear");
+            var wheelT = Find(root, "wheel_F");
+            var lg = root.GetComponentsInChildren(lgType, true).First(c =>
+            {
+                var h = new SerializedObject(c).FindProperty("gearHinge").objectReferenceValue as Transform;
+                return h != null && wheelT.IsChildOf(h);
+            });
+            var partC = new SerializedObject(lg).FindProperty("attachedPart").objectReferenceValue as Component;
+            var parent = partC != null ? partC.transform : lg.transform.parent;
+
+            Vector3 V(int i) => new Vector3(verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]);
+            // candidates: belly-facing triangles over the bay (between the intake walls, from the nose bay's front to its back)
+            var cand = new List<int>();
+            for (int t = 0; t < tris.Length; t += 3)
+            {
+                Vector3 a = V(tris[t]), b = V(tris[t + 1]), c = V(tris[t + 2]);
+                var n = Vector3.Cross(b - a, c - a);
+                var m = (a + b + c) / 3f;
+                if (Mathf.Abs(m.x) < 0.55f && m.z > 3.3f && m.z < 6.8f && n.y < -0.3f * n.magnitude) cand.Add(t);
+            }
+            // keep the outermost: nothing else belly-facing below its centre
+            bool Below(Vector3 o, int skip)
+            {
+                foreach (int t in cand)
+                {
+                    if (t == skip) continue;
+                    Vector3 a = V(tris[t]), b = V(tris[t + 1]), c = V(tris[t + 2]);
+                    // vertical ray down from o: barycentric test in x/z, then the hit's height
+                    float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                    if (Mathf.Abs(d) < 1e-9f) continue;
+                    float w0 = ((b.z - c.z) * (o.x - c.x) + (c.x - b.x) * (o.z - c.z)) / d;
+                    float w1 = ((c.z - a.z) * (o.x - c.x) + (a.x - c.x) * (o.z - c.z)) / d;
+                    float w2 = 1f - w0 - w1;
+                    if (w0 < 0f || w1 < 0f || w2 < 0f) continue;
+                    if (w0 * a.y + w1 * b.y + w2 * c.y < o.y - 0.005f) return true;
+                }
+                return false;
+            }
+            var keep = cand.Where(t => !Below((V(tris[t]) + V(tris[t + 1]) + V(tris[t + 2])) / 3f, t)).ToList();
+            var map = new Dictionary<int, int>();
+            var nv = new List<Vector3>(); var nn = new List<Vector3>(); var nu = new List<Vector2>(); var nt = new List<int>();
+            foreach (int t in keep)
+                for (int k = 0; k < 3; k++)
+                {
+                    int i = tris[t + k];
+                    if (!map.TryGetValue(i, out int j))
+                    {
+                        j = nv.Count; map[i] = j;
+                        nv.Add(parent.InverseTransformPoint(V(i) + modelOffset + Vector3.up * SealInset));
+                        nn.Add(parent.InverseTransformDirection(new Vector3(norms[i * 3], norms[i * 3 + 1], norms[i * 3 + 2])).normalized);
+                        nu.Add(new Vector2(uvs[i * 2], uvs[i * 2 + 1]));
+                    }
+                    nt.Add(j);
+                }
+            var mesh = new Mesh { name = "MiG29_bay_seal" };
+            mesh.SetVertices(nv); mesh.SetNormals(nn); mesh.SetUVs(0, nu); mesh.SetTriangles(nt, 0);
+            mesh.RecalculateBounds(); mesh.RecalculateTangents();
+            mesh = saveMesh(mesh, $"{ModDir}/meshes/MiG29_bay_seal.asset");
+            var seal = new GameObject("MiG29_bay_seal");
+            seal.transform.SetParent(parent, false);
+            seal.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = seal.AddComponent<MeshRenderer>(); r.sharedMaterial = mat;
+            r.enabled = false;   // the plugin shows it once the gear locks up
+            addDamage(parent, r);
+            Debug.Log($"[MiG29] nose bay seal: {keep.Count} of {cand.Count} belly triangles, under {parent.name}");
+        }
+
         public static void SetupGearDoors(GameObject go, Vector3 modelOffset, float[] verts, float[] norms, float[] uvs, int[] tris, Material mat,
             Func<Mesh, string, Mesh> saveMesh, Action<Transform, Renderer> addDamage, Func<Vector3, string> doorOf = null)
         {

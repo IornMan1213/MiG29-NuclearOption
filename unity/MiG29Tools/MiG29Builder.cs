@@ -108,6 +108,9 @@ namespace MiG29Tools
             var doorsPart = data.parts.First(p => p.name == "gear_doors_closed");
             MiG29Polish.SetupGearDoors(go, ModelOffset, doorsPart.vertices, doorsPart.normals, doorsPart.uvs, doorsPart.triangles, materials.skin,
                 (m, path) => CreateOrReplace(m, path), (t, r) => AddDamageRenderer(t, r));
+            var bodyPart = data.parts.First(p => p.name == "body");
+            MiG29Polish.SetupBaySeal(go, ModelOffset, bodyPart.vertices, bodyPart.normals, bodyPart.uvs, bodyPart.triangles, materials.skin,
+                (m, path) => CreateOrReplace(m, path), (t, r) => AddDamageRenderer(t, r));
             var fwd = MiG29MainGear.DoorMeshes();
             MiG29Polish.SetupGearDoors(go, ModelOffset, fwd.v, fwd.n, fwd.uv, fwd.t, materials.skin,
                 (m, path) => CreateOrReplace(m, path), (t, r) => AddDamageRenderer(t, r), c => c.x < 0 ? "fwd_L" : "fwd_R");
