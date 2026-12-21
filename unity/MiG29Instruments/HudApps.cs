@@ -199,10 +199,10 @@ namespace MiG29Instruments
                 own.sequence = new List<BootSequence.BootSequenceElement>
                 {
                     El(BootSequence.BootSequenceElementType.LINE_BY_LINE, 2.5f, ru
-                        ? "ПИТАНИЕ ........ OK\nГИДРОСИСТЕМА .. OK\nРД-33 ЛЕВ ...... OK\nРД-33 ПРАВ ..... OK"
+                        ? "ПИТАНИЕ ........ OK\nГИДРОСИСТЕМА ... OK\nРД-33 ЛЕВ ...... OK\nРД-33 ПРАВ ..... OK"
                         : "POWER ......... OK\nHYDRAULICS .... OK\nRD-33 LEFT .... OK\nRD-33 RIGHT ... OK"),
                     El(BootSequence.BootSequenceElementType.LINE_BY_LINE, 2.5f, ru
-                        ? "РЛС Н019 ..... {radar_status}\nОЭПС-29 ...... OK\nСУВ ПОДВЕСКА . {hardpoint_status}\nСПО-15 ....... OK{hud_start}"
+                        ? "РЛС Н019 ....... {radar_status}\nОЭПС-29 ........ OK\nСУВ ПОДВЕСКА ... {hardpoint_status}\nСПО-15 ......... OK{hud_start}"
                         : "N019 RADAR .... {radar_status}\nOEPS-29 IRST .. OK\nSTORES ........ {hardpoint_status}\nSPO-15 RWR .... OK{hud_start}"),
                     El(BootSequence.BootSequenceElementType.LINE_BY_LINE, 2f, ru
                         ? "{new_line}\nЛЁТЧИК {player_name}\nРАЙОН {map_name}"
