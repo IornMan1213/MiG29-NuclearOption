@@ -338,7 +338,9 @@ namespace MiG29Instruments
             if (adi != null)
             {
                 // under the glareshield lip, aimed down the panel; low intensity: the game's exposure adapts to the dark
-                panelLight = MakeLight("MiG29_panel_light", adi.position - adi.forward * 0.10f + adi.up * 0.07f, adi, 0.55f, new Color(1f, 0.55f, 0.42f));
+                // a flood from under the glareshield, ~37 cm off the panel: 12 cm off it the light made a white hot spot on the ADI at night,
+                // which the night-vision view blew up into a glare over the middle of the panel (test shots, 2026-12-21)
+                panelLight = MakeLight("MiG29_panel_light", adi.position - adi.forward * 0.30f + adi.up * 0.22f, adi, 1.0f, new Color(1f, 0.55f, 0.42f));
                 consoleLight = MakeLight("MiG29_console_light", adi.position - adi.forward * 0.55f - adi.up * 0.05f, adi, 0.8f, new Color(1f, 0.5f, 0.4f));
                 lights = new[] { panelLight, consoleLight };
             }
