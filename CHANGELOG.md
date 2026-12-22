@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.9.7 (hotfix, not released)
+## 0.9.7 (hotfix)
+Fixes from a close look at every part of the jet. Same requirements as 0.9.6: Nuclear Option 0.35 and Blueprinter 2.2.0 or newer.
+
+**Multiplayer:** everyone in a server needs the same version.
+
 **Fixes**
 
 - **Nose-gear bay.** With the gear up you could see the sky through the front of the nose-gear bay and through thin slits along

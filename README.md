@@ -14,6 +14,9 @@ countermeasures, and a damage model that breaks apart like a MiG-29.
 
 ![MiG-29 banking](docs/img/hero_bank.jpg)
 
+**0.9.7** is a hotfix: the nose-gear bay and doors, the boarding ladder, the louvres, cockpit lettering, the HUD engine readouts,
+the night panel light and more. See the [changelog](CHANGELOG.md).
+
 ## New in 0.9.6
 
 Ready for Nuclear Option 0.35 (Cold Front), plus:
