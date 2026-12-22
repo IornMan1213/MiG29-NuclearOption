@@ -108,9 +108,6 @@ namespace MiG29Tools
             var doorsPart = data.parts.First(p => p.name == "gear_doors_closed");
             MiG29Polish.SetupGearDoors(go, ModelOffset, doorsPart.vertices, doorsPart.normals, doorsPart.uvs, doorsPart.triangles, materials.skin,
                 (m, path) => CreateOrReplace(m, path), (t, r) => AddDamageRenderer(t, r));
-            var bodyPart = data.parts.First(p => p.name == "body");
-            MiG29Polish.SetupBaySeal(go, ModelOffset, bodyPart.vertices, bodyPart.normals, bodyPart.uvs, bodyPart.triangles, materials.skin,
-                (m, path) => CreateOrReplace(m, path), (t, r) => AddDamageRenderer(t, r));
             var fwd = MiG29MainGear.DoorMeshes();
             MiG29Polish.SetupGearDoors(go, ModelOffset, fwd.v, fwd.n, fwd.uv, fwd.t, materials.skin,
                 (m, path) => CreateOrReplace(m, path), (t, r) => AddDamageRenderer(t, r), c => c.x < 0 ? "fwd_L" : "fwd_R");
@@ -825,7 +822,8 @@ namespace MiG29Tools
             }).ToList();
             // The model's own nose-well walls (95 skin triangles, MiG frame inside the well's box) lie on the bay walls that
             // MiG29Wells builds, and the two fought for the same pixels: blotches of livery over the bay (user report, 2026-12-19).
-            // Everything inside the well's box is interior, so it goes; the bay walls are the well.
+            // Everything interior inside the well's box goes; the bay walls are the well. The outer belly skin stays: the box also holds
+            // the belly either side of the forward slot, and dropping that left the bay open to the sky (0.9.6; user screenshot, 2026-12-22).
             {
                 var wells = JsonUtility.FromJson<WellsDump>(File.ReadAllText(Path.Combine(SourceDir, "gear_wells.json")));
                 var nose = wells.parts.First(q => q.name == "nose");
@@ -841,7 +839,9 @@ namespace MiG29Tools
                     for (int i = 0; i + 2 < wt.Length; i += 3)
                     {
                         var c = (wv[wt[i]] + wv[wt[i + 1]] + wv[wt[i + 2]]) / 3f - ModelOffset;
-                        if (c.x > lo.x && c.x < hi.x && c.y > lo.y && c.y < hi.y && c.z > lo.z && c.z < hi.z) { dropped++; continue; }
+                        var face = Vector3.Cross(wv[wt[i + 1]] - wv[wt[i]], wv[wt[i + 2]] - wv[wt[i]]).normalized;
+                        bool belly = face.y < -0.3f && c.y < -0.15f;   // facing down at the bottom of the box: outer skin (the bay's ceilings are at y > 0)
+                        if (!belly && c.x > lo.x && c.x < hi.x && c.y > lo.y && c.y < hi.y && c.z > lo.z && c.z < hi.z) { dropped++; continue; }
                         keep.Add(wt[i]); keep.Add(wt[i + 1]); keep.Add(wt[i + 2]);
                     }
                     world[pi] = (wv, wn, wuv, keep.ToArray());

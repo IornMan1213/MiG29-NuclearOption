@@ -7,8 +7,8 @@ Fixes from a close look at every part of the jet. Same requirements as 0.9.6: Nu
 
 **Fixes**
 
-- **Nose-gear bay.** With the gear up you could see the sky through the front of the nose-gear bay and through thin slits along
-  the intake walls. The belly is closed now.
+- **Nose-gear bay.** From below you could see the sky through the nose-gear bay, with the gear up or down: 0.9.6 lost some of the
+  belly skin around it. The skin is back.
 - **Nose-gear doors.** Open, the nose-gear doors swung into the intakes. They now open 60 degrees and hang clear of them.
 - **Boarding ladder.** The ladder stood too far forward and its hooks went through the windscreen. It now hangs beside the
   cockpit, hooked over the sill.
