@@ -2,8 +2,8 @@
 
 A flyable MiG-29 (9.12) with its own flight model, R-27R / R-27T / R-73 / R-60M missiles, the GSh-30-1 cannon, droppable fuel
 tanks, flares and chaff, airbrakes, a brake chute, intake FOD doors, working canopy and gear doors, working rear-view mirrors,
-its own damage model and damage display, two team liveries for each side (nine more on the Steam Workshop) and loading
-screens.
+its own damage model and damage display, two team liveries for each side with weathered versions (nine more on the Steam
+Workshop), an IRST and helmet sight, HUD aiming cues and loading screens.
 
 ## Install
 1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx) into the Nuclear Option folder.
@@ -18,6 +18,32 @@ screens.
 The MiG-29 appears in medium hangars, shelters and revetments on land bases, in the Hyperion carrier's hangars, and in the
 Encyclopedia.
 Multiplayer: everyone needs the same mod set (Blueprinter checks this).
+
+## New in 0.9.6
+Each can be switched or re-keyed in Configuration Manager (F1), under the section named in brackets.
+- **OEPS-29 IRST** (Weapons > OEPS-29 IRST): the ball in front of the windscreen finds aircraft by their heat, about 15 km
+  head-on and 25 km from behind, within 60 degrees of the nose, without the radar. What it finds becomes a target you can
+  select, and with your radar off you can fight with R-73s and R-27Ts without setting off anyone's radar warning.
+- **Shchel-3UM helmet sight** (Weapons > Helmet sight key, Ctrl+H): with a heat-seeking missile selected, the aircraft you look
+  at becomes your target, up to 45 degrees off the nose.
+- **HUD readouts** (HUD): how long your fuel lasts at the present burn, the fuel left in the drop tanks (TANKS EMPTY when dry),
+  and the R-27R hold-the-lock cue on the glass. They show on the flat HUD too.
+- **Gunsight** (Weapons > Gunsight): with the gun selected and a target within 2.5 km, a ring where to put it.
+- **Bombing and rocket cue** (Weapons > Bombing and rocket cue): a mark on the ground where an unguided bomb or rocket lands if
+  released now.
+- **BEAM cue** (Countermeasures > Beam cue): while a radar missile tracks you and you fly side-on to it, the HUD says BEAM:
+  chaff works now.
+- **SPO-15 tones** (Cockpit > SPO-15 sound volume, 0 = off): a chirp for a new radar, a beep while locked, a warble for a launch.
+- **Start-up text** (Cockpit > MiG start-up text, Start-up text in Russian): a cold start runs the MiG's own system checks.
+- **RD-33 smoke and shock diamonds** (Looks): a thin trail at military power, bright rings in the afterburner plume low down.
+- **One engine out** (Flight > Asymmetric thrust): each engine pushes from its own nozzle, so losing one yaws the jet.
+- **Overwing louvres** (Looks > Overwing louvres): they open on the ground while the intake doors are shut.
+- **Ladder and covers** (Looks > Ladder and covers when parked): parked with the engines off, a boarding ladder, red intake
+  covers and nozzle covers.
+- **Worn liveries**: a weathered version of the grey and of each team scheme.
+- **Taiga Arsenal presets**: with Taiga Arsenal installed, the hangar offers SEAD, anti-ship, precision strike, long-range CAP and
+  rocket attack presets.
+- **Russian text** (Cockpit > Russian text): the description and loading tips in Russian. Off by default.
 
 ## Features
 - **Flight model** tuned offline against published MiG-29 data with a re-implementation of the game's aerodynamics:
